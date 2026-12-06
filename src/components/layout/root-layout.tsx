@@ -1,4 +1,4 @@
-import { Asterisk, FileText } from "lucide-react";
+import { Asterisk, Bot } from "lucide-react";
 import type { MouseEvent, SVGProps } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { cn } from "../../lib/utils";
@@ -75,7 +75,7 @@ export function RootLayout() {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 text-ink transition-colors hover:text-vermillion"
             >
-              <FileText className="h-4 w-4 text-primary" />
+              <Bot className="h-4 w-4 text-primary" />
               <span className="font-mono-tech text-xs">llms.txt</span>
             </a>
             <a
