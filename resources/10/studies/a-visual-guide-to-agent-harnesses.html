@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>A Visual Guide to Agent Harnesses · 中英对照精读 · midnight-lab</title>
+  <title>A Visual Guide to Agent Harnesses · 中英对照精读 · blueprint-grid</title>
   <style>
 pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5px}/*!
   Theme: GitHub Dark
@@ -18,21 +18,25 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
   <style>
 
   :root{
-    --bg:#0a0e14; --panel:#0f141d; --panel2:#141b26; --border:#243040;
-    --text:#d7e2ef; --muted:#7c8b9e; --en:#c4d2e3; --zh:#9fe6c8;
-    --accent:#39d98a; --accent2:#4aa8ff; --green:#39d98a; --tip-bg:#0a141f;
-    --accent-ink:#04130c; --accent2-ink:#021018; --accent-shadow:rgba(57,217,138,.32);
-    --hl:rgba(57,217,138,.12);
-    --radius:8px; --radius-lg:10px; --radius-sm:6px;
-    --font:"SF Mono","JetBrains Mono",Menlo,Consolas,"PingFang SC","Microsoft YaHei",monospace;
+    --bg:#0a1929; --panel:#0e2236; --panel2:#123049; --border:#1f4a6b;
+    --text:#e3f2fd; --muted:#7fa6c4; --en:#bfe3f5; --zh:#dceefb;
+    --accent:#00d8ff; --accent2:#5ad1a8; --green:#5ad1a8; --tip-bg:#081522;
+    --accent-ink:#06121f; --accent2-ink:#06121f; --accent-shadow:rgba(0,216,255,.30);
+    --hl:rgba(0,216,255,.14);
+    --radius:2px; --radius-lg:3px; --radius-sm:2px;
     --hero-angle:135deg;
   }
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
-  body{margin:0; background:
-      radial-gradient(circle at 12% -5%,rgba(74,168,255,.08),transparent 40%),
-      radial-gradient(circle at 100% 0,rgba(57,217,138,.07),transparent 36%),var(--bg);
-    color:var(--text); font-family:var(--font); font-size:14px; line-height:1.65; transition:background .3s,color .3s}
+  body{margin:0; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:16px; line-height:1.85; transition:background .3s,color .3s;
+    background-image:
+      linear-gradient(color-mix(in srgb,var(--accent) 9%,transparent) 1px,transparent 1px),
+      linear-gradient(90deg,color-mix(in srgb,var(--accent) 9%,transparent) 1px,transparent 1px),
+      linear-gradient(color-mix(in srgb,var(--accent) 4%,transparent) 1px,transparent 1px),
+      linear-gradient(90deg,color-mix(in srgb,var(--accent) 4%,transparent) 1px,transparent 1px);
+    background-size:120px 120px,120px 120px,24px 24px,24px 24px}
   /* ===================================================================
    runtime.css — 各独立模板共享的底层能力样式（构建时注入 runtime CSS token）。
    只包含与交互强相关、容易出错的部分：阅读进度条、可悬停词、词典浮窗、
@@ -112,160 +116,186 @@ html[data-theme="light"] .tip .pos{background:color-mix(in srgb,var(--accent2) 1
 .speak:active{transform:scale(.92)}
 
 
-  /* —— 终端顶栏（固定） —— */
-  header{position:sticky; top:0; z-index:900; backdrop-filter:blur(10px);
+  /* —— monospace 工程字体族 —— */
+  .mono{font-family:"SF Mono","JetBrains Mono","Roboto Mono",Menlo,Consolas,"Courier New",monospace}
+
+  /* —— 顶栏：图纸标题栏固定条 —— */
+  header{position:sticky; top:0; z-index:900; backdrop-filter:blur(8px);
     background:color-mix(in srgb,var(--bg) 88%,transparent);
-    border-bottom:1px solid var(--border); padding:9px 18px;
-    display:flex; align-items:center; gap:14px; flex-wrap:wrap}
-  header::before{content:""; width:46px; height:11px; flex-shrink:0;
-    background:radial-gradient(circle at 5px center,#ff5f56 4px,transparent 4.5px),
-      radial-gradient(circle at 21px center,#ffbd2e 4px,transparent 4.5px),
-      radial-gradient(circle at 37px center,#27c93f 4px,transparent 4.5px)}
-  header h1{font-size:13px; margin:0; flex:1; min-width:160px; font-weight:600; color:var(--muted); letter-spacing:.5px}
+    border-bottom:1px solid var(--accent); padding:10px 22px;
+    display:flex; align-items:center; gap:14px;
+    box-shadow:0 1px 0 color-mix(in srgb,var(--accent) 30%,transparent),0 6px 18px rgba(0,0,0,.4)}
+  header h1{font-size:15px; margin:0; flex:1; min-width:140px; font-weight:700; letter-spacing:1px;
+    font-family:"SF Mono","JetBrains Mono","Roboto Mono",Menlo,Consolas,monospace; text-transform:uppercase;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  header h1::before{content:"// "; color:var(--accent)}
   header h1 span{color:var(--accent)}
-  .ctrls{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
-  .seg{display:inline-flex; background:var(--panel2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:2px; gap:2px}
+  .ctrls{display:flex; gap:10px; align-items:center}
+  .seg{display:inline-flex; border:1px solid var(--border); border-radius:0; padding:0; gap:0; overflow:hidden}
   .seg-btn{display:inline-flex; align-items:center; gap:6px; background:transparent; color:var(--muted);
-    border:none; cursor:pointer; padding:5px 11px; border-radius:5px; font-size:12px; font-family:inherit; transition:.2s; white-space:nowrap}
-  .seg-btn .ico{width:14px; height:14px; flex-shrink:0}
-  .seg-btn:hover{color:var(--accent)}
+    border:none; cursor:pointer; padding:6px 14px; font-size:13px;
+    font-family:"SF Mono","JetBrains Mono","Roboto Mono",Menlo,Consolas,monospace; letter-spacing:.5px;
+    transition:.2s; white-space:nowrap; text-transform:uppercase; border-radius:0}
+  .seg-btn .ico{width:15px; height:15px; flex-shrink:0}
+  .seg-btn:hover{color:var(--accent); background:var(--hl)}
   .seg-btn.active{background:var(--accent); color:var(--accent-ink); font-weight:700}
 
-  .wrap{max-width:1080px; margin:0 auto; padding:24px 20px 70px}
+  .wrap{max-width:1020px; margin:0 auto; padding:34px 30px 90px}
 
-  /* —— Hero：实验封面 —— */
-  .hero{border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden;
-    background:linear-gradient(var(--hero-angle),var(--panel),var(--panel2)); margin-bottom:26px}
-  .hero .bar{display:flex; align-items:center; gap:8px; padding:7px 14px; border-bottom:1px solid var(--border);
-    background:color-mix(in srgb,var(--accent) 8%,transparent); font-size:11px; color:var(--muted)}
-  .hero .bar b{color:var(--accent)}
-  .hero .body{padding:22px 24px}
-  .hero h2{margin:0 0 4px; font-size:24px; line-height:1.3; color:var(--text)}
-  .hero h2::before{content:"$ "; color:var(--accent)}
-  .hero .meta{color:var(--muted); font-size:12px; margin-bottom:14px}
-  .hero .meta::before{content:"# run: "; color:var(--accent2)}
-  .hero .abstract{border-left:2px solid var(--accent2); padding-left:14px}
-  .hero .abstract .en{color:var(--en); margin:4px 0}
-  .hero .abstract .zh{color:var(--zh); margin:4px 0}
+  /* —— Hero：图纸标题栏 title block —— */
+  .hero{position:relative; border:1px solid var(--accent);
+    background:linear-gradient(var(--hero-angle),color-mix(in srgb,var(--panel) 90%,var(--accent) 5%),var(--panel2));
+    padding:36px 40px 64px; margin-bottom:46px; box-shadow:inset 0 0 0 4px color-mix(in srgb,var(--accent) 10%,transparent)}
+  /* 四角角标 corner ticks */
+  .hero::before,.hero::after{content:""; position:absolute; width:16px; height:16px; pointer-events:none}
+  .hero::before{top:8px; left:8px; border-top:2px solid var(--accent); border-left:2px solid var(--accent)}
+  .hero::after{bottom:8px; right:8px; border-bottom:2px solid var(--accent); border-right:2px solid var(--accent)}
+  .hero h2{margin:0 0 8px; font-size:30px; line-height:1.35; letter-spacing:.5px; font-weight:800}
+  .hero .meta{color:var(--accent); font-size:13px; letter-spacing:2px; text-transform:uppercase;
+    font-family:"SF Mono","JetBrains Mono","Roboto Mono",Menlo,Consolas,monospace}
+  .hero .en{color:var(--en); margin:16px 0 0; font-size:16px; line-height:1.7}
+  .hero .zh{color:var(--zh); margin:6px 0 0; font-size:16px; line-height:1.8}
+  /* 右下角 图号/比例/日期 元信息格 */
+  .hero .titleblock{position:absolute; right:18px; bottom:16px; display:flex;
+    border:1px solid var(--accent); font-family:"SF Mono","JetBrains Mono","Roboto Mono",Menlo,Consolas,monospace}
+  .hero .titleblock div{padding:3px 12px; font-size:11px; letter-spacing:1px; color:var(--muted);
+    border-left:1px solid var(--border)}
+  .hero .titleblock div:first-child{border-left:none}
+  .hero .titleblock div b{display:block; color:var(--accent); font-size:12px; letter-spacing:.5px}
 
-  section{margin-bottom:30px}
-  .sec-title{display:flex; align-items:center; gap:10px; font-size:17px; margin:0 0 16px;
-    padding-bottom:9px; border-bottom:1px dashed var(--border); color:var(--text)}
-  .sec-title .num{background:var(--panel2); color:var(--accent); border:1px solid var(--accent);
-    min-width:34px; height:26px; padding:0 10px; border-radius:6px; display:inline-flex; align-items:center;
-    justify-content:center; white-space:nowrap; font-size:12px; font-weight:700; line-height:1; flex-shrink:0}
-  .sec-title .num::before{content:"#"}
-  .note{color:var(--muted); font-size:12.5px; margin:-6px 0 14px}
+  .block{margin-bottom:48px; position:relative}
+  /* 章节坐标编号 + 尺寸标注线 */
+  .sec-title{display:flex; align-items:center; gap:14px; font-size:20px; font-weight:800; letter-spacing:.5px;
+    margin:0 0 20px; padding:0 0 12px; border-bottom:1px dashed var(--border); position:relative}
+  .sec-title::after{content:""; position:absolute; left:0; bottom:-1px; width:90px; height:2px; background:var(--accent)}
+  .sec-title .num{background:transparent; color:var(--accent); min-width:46px; height:30px; padding:0 9px;
+    border:1px solid var(--accent); border-radius:0; display:grid; place-items:center; font-size:13px; font-weight:800;
+    font-family:"SF Mono","JetBrains Mono","Roboto Mono",Menlo,Consolas,monospace; letter-spacing:1px}
+  .note{color:var(--muted); font-size:13.5px; margin:-8px 0 16px; font-family:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace; letter-spacing:.3px}
+  .note::before{content:"NOTE: "; color:var(--accent)}
 
-  /* —— Summary：实验摘要 + 观察项 —— */
-  .sum-lead{border:1px solid var(--border); border-left:3px solid var(--accent2); border-radius:var(--radius);
-    background:var(--panel); padding:16px 18px; margin-bottom:16px; color:var(--text)}
-  .sum-lead::before{content:"// abstract"; display:block; color:var(--accent2); font-size:11px; margin-bottom:6px}
+  /* —— 速览：技术说明卡 —— */
+  .sum-lead{border-left:2px solid var(--accent); padding:10px 0 10px 20px; font-size:16px; margin-bottom:22px; color:var(--text)}
   .sum-lead b{color:var(--accent)}
-  .sum-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px}
-  .sum-card{background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px; position:relative}
-  .sum-card .ico{position:absolute; top:12px; right:14px; font-size:11px; color:var(--accent); opacity:.7}
-  .sum-card .ico::before{content:"obs."}
-  .sum-card h4{margin:0 0 6px; color:var(--accent); font-size:14px}
-  .sum-card p{margin:0; color:var(--en); font-size:13px}
+  .sum-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:16px}
+  .sum-card{background:var(--panel); border:1px solid var(--border); border-radius:0;
+    padding:18px 20px; position:relative}
+  .sum-card::before{content:""; position:absolute; top:0; left:0; width:100%; height:2px;
+    background:linear-gradient(90deg,var(--accent),transparent)}
+  .sum-card::after{content:""; position:absolute; top:7px; right:7px; width:9px; height:9px;
+    border-top:1px solid var(--accent2); border-right:1px solid var(--accent2)}
+  .sum-card .ico{font-size:22px; margin-bottom:6px}
+  .sum-card h4{margin:0 0 6px; font-size:15px; color:var(--accent); letter-spacing:.5px;
+    font-family:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
+  .sum-card p{margin:0; font-size:14.5px; color:var(--en); line-height:1.8}
 
-  /* —— Sections rows：SOURCE / TRANSLATION 证据块（左右对比） —— */
-  .evidence{border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; margin-bottom:14px;
-    background:var(--panel); transition:.2s; display:grid; grid-template-columns:1fr 1fr}
-  .evidence:hover{border-color:var(--accent2)}
-  .ev-part{padding:13px 16px}
-  .ev-part.src{border-right:1px dashed var(--border)}
-  .ev-tag{display:inline-block; font-size:10px; font-weight:700; letter-spacing:.12em; padding:1px 8px;
-    border-radius:4px; margin-bottom:7px}
-  .ev-part.src .ev-tag{background:color-mix(in srgb,var(--accent2) 20%,transparent); color:var(--accent2)}
-  .ev-part.tr .ev-tag{background:color-mix(in srgb,var(--accent) 18%,transparent); color:var(--accent)}
-  .ev-part.src{color:var(--en); font-size:14px}
-  .ev-part.tr{color:var(--zh); font-size:14px; background:color-mix(in srgb,var(--panel2) 60%,transparent)}
-  .ev-no{float:right; font-size:11px; color:var(--muted); display: none;}
-  @media(max-width:720px){
-    .evidence{grid-template-columns:1fr}
-    .ev-part.src{border-right:none; border-bottom:1px dashed var(--border)}
-  }
+  /* —— Sections rows：技术规格表双列对照 —— */
+  .study-table{display:flex; flex-direction:column; border:1px solid var(--border); background:var(--panel)}
+  .study-row{display:grid; grid-template-columns:40px 1fr 1fr; align-items:stretch;
+    border-bottom:1px solid var(--border); transition:.15s}
+  .study-row:last-child{border-bottom:none}
+  .study-row:hover{background:var(--hl)}
+  .study-row .no{display:grid; place-items:center; font-size:12px; font-weight:700; color:var(--accent);
+    font-family:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace; letter-spacing:.5px;
+    border-right:1px solid var(--border); background:color-mix(in srgb,var(--accent) 7%,transparent)}
+  .study-row .en{padding:15px 20px; color:var(--en); font-size:15.5px; line-height:1.85;
+    border-right:1px dashed var(--border)}
+  .study-row .zh{padding:15px 20px; color:var(--zh); font-size:16px; line-height:1.9}
 
-  /* —— Cards：实验方法卡 —— */
-  .cards{display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px}
-  .card{background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px; transition:.2s}
-  .card:hover{border-color:var(--accent)}
-  .card .top{display:flex; align-items:center; gap:9px}
-  .card .tag{width:24px; height:24px; border-radius:5px; background:var(--accent); color:var(--accent-ink);
-    display:grid; place-items:center; font-size:12px; font-weight:800; flex-shrink:0}
-  .card h4{margin:0; font-size:14px; color:var(--accent)}
-  .card .zhname{font-size:12px; color:var(--muted)}
-  .card .body{font-size:13px; color:var(--en); margin-top:8px}
-  .card .when{margin-top:8px; padding-top:8px; border-top:1px dashed var(--border); color:var(--zh)}
-  .card .when::before{content:"when: "; color:var(--accent2)}
+  /* —— Cards：组件规格卡 —— */
+  .cards{display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px}
+  .card{background:var(--panel); border:1px solid var(--border); border-radius:0;
+    padding:18px 20px; transition:.2s; position:relative}
+  .card:hover{border-color:var(--accent); box-shadow:0 0 0 1px var(--accent)}
+  .card .top{display:flex; align-items:center; gap:12px}
+  .card .tag{width:34px; height:34px; border-radius:0; border:1px solid var(--accent2); color:var(--accent2);
+    background:transparent; display:grid; place-items:center; font-size:15px; font-weight:800; flex-shrink:0;
+    font-family:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
+  .card h4{margin:0; font-size:15px; color:var(--accent); letter-spacing:.5px;
+    font-family:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
+  .card .zhname{font-size:13.5px; color:var(--muted)}
+  .card .body{font-size:14.5px; color:var(--en); line-height:1.8; margin-top:12px}
+  .card .when{margin-top:10px; padding-top:10px; border-top:1px dashed var(--border); color:var(--zh)}
 
-  /* —— Quiz：自测断言 —— */
-  .quiz{background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:18px 20px}
-  .quiz .q-txt{font-size:15px; margin-bottom:12px}
-  .quiz .q-txt::before{content:"assert> "; color:var(--accent)}
-  .quiz .opt{display:block; width:100%; text-align:left; background:var(--panel2); border:1px solid var(--border);
-    border-radius:6px; padding:10px 14px; margin-bottom:8px; cursor:pointer; color:var(--text); font-family:inherit; font-size:13px; transition:.15s}
-  .quiz .opt:hover{border-color:var(--accent2)}
-  .quiz .opt.correct{background:rgba(57,217,138,.2); border-color:var(--green)}
-  .quiz .opt.wrong{background:rgba(255,95,86,.2); border-color:#ff5f56}
-  .quiz .fb{margin-top:10px; font-size:13px; color:var(--muted); min-height:18px}
+  /* —— Quiz —— */
+  .quiz{background:var(--panel); border:1px solid var(--border); border-radius:0; padding:22px 24px}
+  .quiz .q-txt{font-size:17px; font-weight:700; margin-bottom:14px}
+  .quiz .opt{display:block; width:100%; text-align:left; background:transparent; border:1px solid var(--border);
+    border-radius:0; padding:12px 16px; margin-bottom:10px; cursor:pointer; color:var(--text);
+    font-size:15px; font-family:inherit; transition:.15s}
+  .quiz .opt:hover{border-color:var(--accent); background:var(--hl)}
+  .quiz .opt.correct{background:rgba(90,209,168,.18); border-color:var(--green)}
+  .quiz .opt.wrong{background:rgba(255,90,90,.18); border-color:#ff5a5a}
+  .quiz .fb{margin-top:10px; font-size:14px; color:var(--muted); min-height:20px}
   .quiz-nav{display:flex; justify-content:space-between; align-items:center; margin-top:12px}
-  .quiz-nav small{color:var(--muted); font-size:12px}
-  .btn{background:var(--panel2); color:var(--text); border:1px solid var(--border); padding:7px 13px;
-    border-radius:6px; cursor:pointer; font-family:inherit; font-size:12px}
+  .quiz-nav small{color:var(--muted); font-size:13px; font-family:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
+  .btn{background:transparent; color:var(--text); border:1px solid var(--border); padding:8px 18px;
+    border-radius:0; cursor:pointer; font-size:14px; font-family:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace; letter-spacing:.5px}
   .btn:hover{border-color:var(--accent); color:var(--accent)}
 
-  /* —— Summary box：结论清单 —— */
-  .summary-box{border:1px solid var(--accent); border-radius:var(--radius-lg);
-    background:linear-gradient(var(--hero-angle),var(--panel),var(--panel2)); padding:20px 22px}
-  .summary-box h3{margin:0 0 12px; color:var(--accent); font-size:16px}
-  .summary-box h3::before{content:"== conclusion =="; display:block; color:var(--muted); font-size:11px; margin-bottom:4px}
-  .summary-box .q{font-size:14px; border-left:3px solid var(--accent); padding-left:12px; margin:8px 0; color:var(--text)}
+  /* —— Summary box：核心规格表 —— */
+  .summary-box{border:1px solid var(--accent); border-radius:0;
+    background:linear-gradient(var(--hero-angle),var(--panel),var(--panel2)); padding:26px 28px;
+    box-shadow:inset 0 0 0 4px color-mix(in srgb,var(--accent) 8%,transparent)}
+  .summary-box h3{margin:0 0 16px; color:var(--accent); font-size:18px; letter-spacing:1px;
+    font-family:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace; text-transform:uppercase}
+  .summary-box .q{font-size:16px; border-left:2px solid var(--accent); padding-left:16px;
+    margin:10px 0; color:var(--text); line-height:1.85}
   .summary-box .q.zh{border-left-color:var(--accent2); color:var(--zh)}
-  .pri-list{margin-top:14px; display:flex; flex-direction:column; gap:8px}
-  .pri{display:flex; gap:12px; background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:11px 14px}
-  .pri .big{font-size:13px; font-weight:800; color:var(--accent-ink); background:var(--accent); width:24px; height:24px;
-    border-radius:5px; display:grid; place-items:center; flex-shrink:0}
-  .pri h4{margin:0 0 2px; font-size:13px; color:var(--accent2)}
-  .pri p{margin:0; font-size:12.5px; color:var(--en)}
+  .pri-strip{display:flex; flex-wrap:wrap; gap:16px; margin-top:18px}
+  .pri{flex:1 1 190px; background:var(--panel); border:1px solid var(--border); border-radius:0; padding:16px 18px; position:relative}
+  .pri::after{content:""; position:absolute; bottom:6px; left:6px; width:9px; height:9px;
+    border-bottom:1px solid var(--accent2); border-left:1px solid var(--accent2)}
+  .pri .big{font-size:24px; font-weight:800; color:var(--accent); font-family:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
+  .pri h4{margin:6px 0; font-size:14px; color:var(--accent2); letter-spacing:.5px;
+    font-family:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
+  .pri p{margin:0; font-size:13.5px; color:var(--en); line-height:1.7}
 
-  /* —— Original：证据块全量 —— */
-  .og-h{margin:24px 0 12px; padding:8px 14px; font-size:14px; font-weight:700; color:var(--accent);
-    background:linear-gradient(90deg,var(--hl),transparent); border-left:3px solid var(--accent); border-radius:0 6px 6px 0}
-  /* .og-h::before{content:"## "; color:var(--accent2)} */
-  .og-h:first-child{margin-top:6px}
+  /* —— Original：分组规格表 —— */
+  .og-h{margin:28px 0 14px; padding:9px 18px; font-size:15px; font-weight:800; color:var(--accent); letter-spacing:1px;
+    border-left:2px solid var(--accent); background:linear-gradient(90deg,var(--hl),transparent);
+    font-family:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace; text-transform:uppercase}
+  .og-row{display:grid; grid-template-columns:1fr 1fr; border:1px solid var(--border); border-radius:0;
+    margin-bottom:-1px; overflow:hidden}
+  .og-row .en{padding:15px 20px; color:var(--en); font-size:15px; line-height:1.85; border-right:1px dashed var(--border)}
+  .og-row .zh{padding:15px 20px; color:var(--zh); font-size:15.5px; line-height:1.9}
 
-  /* —— Glossary：代码块词条 —— */
+  /* —— Glossary —— */
   #glossary{display:none}
   #glossary.show{display:block}
-  .gloss-group{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:18px 0 10px; padding-bottom:7px; border-bottom:1px dashed var(--border)}
-  .gloss-group .gg-desc{font-size:12.5px; color:var(--text)}
-  .gloss-group .gg-count{display:inline-flex; align-items:center; margin-left:6px; padding:2px 9px; border:1px solid color-mix(in srgb,var(--accent2) 24%,var(--border)); border-radius:999px; background:color-mix(in srgb,var(--accent2) 10%,transparent); font-size:11px; font-weight:800; line-height:1.4; color:var(--muted)}
-  .gloss-grid-inner{--gloss-card-min:240px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--gloss-card-min)),1fr)); grid-auto-rows:1fr; align-items:stretch; gap:10px; margin-bottom:6px}
-  .gloss-item{width:100%; height:100%; min-width:0; display:flex; flex-direction:column; background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:12px 14px}
-  .gloss-item .grow{display:flex; align-items:center; gap:8px}
-  .gloss-item .word,.gloss-item .gw{display:inline-block; font-weight:900; color:var(--accent); font-size:19px; line-height:1.08; letter-spacing:.06em; text-shadow:0 0 12px color-mix(in srgb,var(--accent) 28%,transparent)}
-  .gloss-item .gw::before{content:"> "; color:var(--muted)}
-  .gloss-item .gsub{display:flex; align-items:center; gap:8px; margin-top:3px}
-  .gloss-item .gipa{color:var(--accent2); font-size:11px}
-  .gloss-item .gpos{font-size:10px; background:var(--accent2); color:var(--accent2-ink); padding:0 6px; border-radius:4px; font-style:italic}
-  .gloss-item .gdef{font-size:12.5px; color:var(--text); margin-top:5px}
-  .gloss-item .geg{font-size:11.5px; color:var(--muted); font-style:italic; margin-top:4px}
+  .gloss-group{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:28px 0 14px; padding-bottom:10px; border-bottom:1px dashed var(--border)}
+  .gloss-group .gg-desc{font-size:15px; color:var(--text); font-weight:700; letter-spacing:.5px}
+  .gloss-group .gg-count{display:inline-flex; align-items:center; margin-left:6px; padding:2px 9px; border:1px solid color-mix(in srgb,var(--accent2) 24%,var(--border)); border-radius:999px; background:color-mix(in srgb,var(--accent2) 10%,transparent); font-size:12px; font-weight:800; line-height:1.4; color:var(--muted); font-family:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
+  .gloss-grid-inner{--gloss-card-min:240px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--gloss-card-min)),1fr)); grid-auto-rows:1fr; align-items:stretch; gap:16px; margin-bottom:14px}
+  .gloss-item{width:100%; height:100%; min-width:0; display:flex; flex-direction:column; background:var(--panel); border:1px solid var(--border); border-radius:0; padding:18px 20px; position:relative}
+  .gloss-item::before{content:""; position:absolute; top:6px; right:6px; width:9px; height:9px;
+    border-top:1px solid var(--accent); border-right:1px solid var(--accent)}
+  .gloss-item .grow{display:flex; align-items:center; gap:10px}
+  .gloss-item .word,.gloss-item .gw{display:inline-block; font-weight:900; color:var(--accent); font-size:23px; line-height:1.05; letter-spacing:.08em; text-shadow:0 0 14px color-mix(in srgb,var(--accent) 32%,transparent);
+    font-family:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
+  .gloss-item .gsub{display:flex; align-items:center; gap:10px; margin-top:6px}
+  .gloss-item .gipa{color:var(--accent2); font-size:13.5px; font-family:Georgia,serif}
+  .gloss-item .gpos{font-size:12px; background:var(--accent2); color:var(--accent2-ink); padding:1px 8px; border-radius:0; font-style:italic}
+  .gloss-item .gdef{font-size:15px; color:var(--text); margin-top:10px; line-height:1.8}
+  .gloss-item .geg{font-size:13.5px; color:var(--en); font-style:italic; margin-top:8px; line-height:1.7}
+  .gloss-item .geg .egzh{display:block; color:var(--muted); font-style:normal; margin-top:4px}
 
-  footer{text-align:center; color:var(--muted); font-size:11px; opacity:.6; padding:14px; border-top:1px dashed var(--border); margin-top:26px}
-  footer a{color:var(--muted)}
-  footer a:hover{color:var(--accent2)}
+  footer{text-align:center; color:var(--muted); font-size:12.5px; opacity:.75; padding:18px; border-top:1px solid var(--border);
+    margin-top:30px; letter-spacing:1px; font-family:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
+  footer a{color:var(--accent2)}
+  footer a:hover{color:var(--accent)}
 
+  /* —— TOC：右侧固定坐标锚点 —— */
   .toc{position:fixed; right:14px; top:50%; transform:translateY(-50%); z-index:800;
-    display:flex; flex-direction:column; align-items:center; gap:12px; padding:14px 10px; border-radius:10px;
-    background:color-mix(in srgb,var(--panel) 82%,transparent); border:1px solid var(--border); backdrop-filter:blur(8px)}
-  .toc a{width:10px; height:10px; border-radius:3px; background:var(--border); cursor:pointer; transition:.25s; position:relative; flex-shrink:0}
-  .toc a:hover{background:var(--accent2); transform:scale(1.25)}
-  .toc a.active{background:var(--accent); height:22px}
-  .toc a span{position:absolute; right:20px; top:50%; transform:translateY(-50%) translateX(6px); white-space:nowrap;
-    background:var(--panel); border:1px solid var(--accent); padding:3px 9px; border-radius:5px; font-size:11px;
-    opacity:0; pointer-events:none; transition:.2s; color:var(--text)}
+    display:flex; flex-direction:column; align-items:center; gap:12px; padding:14px 10px;
+    background:color-mix(in srgb,var(--panel) 82%,transparent); border:1px solid var(--accent); border-radius:0; backdrop-filter:blur(8px)}
+  .toc a{width:11px; height:11px; border:1px solid var(--border); background:transparent; cursor:pointer; transition:.25s; position:relative; flex-shrink:0}
+  .toc a:hover{border-color:var(--accent2); background:var(--accent2); transform:scale(1.35)}
+  .toc a.active{background:var(--accent); border-color:var(--accent); height:26px}
+  .toc a span{position:absolute; right:22px; top:50%; transform:translateY(-50%) translateX(6px); white-space:nowrap;
+    background:var(--panel); border:1px solid var(--accent); padding:4px 12px; border-radius:0; font-size:12px;
+    opacity:0; pointer-events:none; transition:.2s; color:var(--text); letter-spacing:.5px;
+    font-family:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
   .toc a:hover span{opacity:1; transform:translateY(-50%)}
 
   body.mode-original .summary-view{display:none}
@@ -274,7 +304,16 @@ html[data-theme="light"] .tip .pos{background:color-mix(in srgb,var(--accent2) 1
   body.mode-original .toc,body.gloss-open .toc{display:none}
   body.gloss-open .hero,body.gloss-open .summary-view,body.gloss-open #originalSection{display:none!important}
 
-  @media(max-width:760px){.toc{display:none}}
+  @media(max-width:760px){
+    .toc{display:none}
+    .study-row{grid-template-columns:30px 1fr}
+    .study-row .en{border-right:none; border-bottom:1px dashed var(--border)}
+    .study-row .zh{grid-column:2 / -1}
+    .og-row{grid-template-columns:1fr}
+    .og-row .en{border-right:none; border-bottom:1px dashed var(--border)}
+    .hero .titleblock{position:static; display:inline-flex; margin-top:18px}
+    .hero{padding-bottom:36px}
+  }
 
   .doc-title-link{display:block;flex:1;min-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font-weight:800;text-decoration:none;cursor:pointer}
   .doc-title-link:hover{color:var(--accent)}
@@ -362,7 +401,7 @@ html[data-theme="light"] .tip .pos{background:color-mix(in srgb,var(--accent2) 1
     
   </style>
 </head>
-<body class="template-midnight-lab">
+<body class="template-blueprint-grid">
   <div id="progress"></div>
   <header class="reader-header">
     <a class="doc-title-link" href="https://newsletter.maartengrootendorst.com/p/a-visual-guide-to-agent-harnesses" target="_blank" rel="noopener">A Visual Guide to Agent Harnesses</a>
@@ -381,13 +420,13 @@ html[data-theme="light"] .tip .pos{background:color-mix(in srgb,var(--accent2) 1
   <div class="wrap">
 
       <div class="hero" id="hero">
-        <div class="bar"><b>reader.brief</b><span>close reading briefing</span></div>
-        <div class="body">
-          <h2>A Visual Guide to Agent Harnesses</h2>
-          <div class="abstract hero-brief">
-            <p class="zh">本文深入剖析 Pi、OpenCode、Hermes、OpenClaw 四个开源 Agent harness 的源码，用 30 多张原创图解回答：LLM 只是无状态的「文本进、文本出」机器，真正把它变成 agent 的是围绕它的 &lt;b&gt;harness&lt;/b&gt;——它创建 prompt、执行工具、存储会话、执行护栏。框架越复杂，能做的事越多，代价也越大。</p>
+        <div class="hero-grid">
+          <div class="hero-main">
+            <span class="badge">Close Reading Brief</span>
+            <h2>A Visual Guide to Agent Harnesses</h2>
+            <p class="hero-thesis">本文深入剖析 Pi、OpenCode、Hermes、OpenClaw 四个开源 Agent harness 的源码，用 30 多张原创图解回答：LLM 只是无状态的「文本进、文本出」机器，真正把它变成 agent 的是围绕它的 &lt;b&gt;harness&lt;/b&gt;——它创建 prompt、执行工具、存储会话、执行护栏。框架越复杂，能做的事越多，代价也越大。</p>
+            <div class="article-tags"><span class="article-tag">AI Agent</span><span class="article-tag">Agent Harness</span><span class="article-tag">架构对比</span><span class="article-tag">工程实践</span></div>
           </div>
-          <div class="article-tags"><span class="article-tag">AI Agent</span><span class="article-tag">Agent Harness</span><span class="article-tag">架构对比</span><span class="article-tag">工程实践</span></div>
         </div>
       </div>
       <section id="glossary">

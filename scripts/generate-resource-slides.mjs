@@ -350,10 +350,10 @@ const resourceRules = {
     theme: darkTheme("#050d18", "#0a1729", "#e6f4ff", "#8fb4cf", "#38bdf8", "#f59e0b"),
   },
   10: {
-    profile: "harness-complexity-spectrum",
-    preset: "Bold Signal",
-    className: "theme-bold",
-    eyebrow: "Agent Harness 可视化指南",
+    profile: "harness-terminal-teardown",
+    preset: "Terminal Green",
+    className: "theme-terminal",
+    eyebrow: "Agent Harness 源码拆解",
     title: "同一个 LLM，四个不同的 Agent",
     subtitle:
       "从 TinyAgent 到 OpenClaw，这份指南按复杂度阶梯拆解 Pi、OpenCode、Hermes、OpenClaw 的源码，用 30 多张图回答：LLM 周围到底是什么让它变成 agent。",
@@ -446,7 +446,7 @@ const resourceRules = {
           "这张图把 Interfaces、Multi-Agent、Memory、Tools 与 Planning 映射回书里统一的 agent 概念锚点：LLM 在中心，harness 是围绕它的一切。",
       },
     ],
-    theme: darkTheme("#14161a", "#1d2026", "#f4f5f7", "#98a0ad", "#ff5722", "#ffb74d"),
+    theme: darkTheme("#0d1117", "#0f1a22", "#e6edf3", "#8b9bab", "#39d353", "#58a6ff"),
   },
 };
 
@@ -2229,6 +2229,7 @@ body { font-family: var(--font-body); }
 .theme-paper .slide { background-image: linear-gradient(90deg, rgba(17,17,17,.06) 1px, transparent 1px), linear-gradient(180deg, rgba(17,17,17,.06) 1px, transparent 1px), linear-gradient(135deg, var(--slide-bg), var(--bg-secondary)); background-size: 120px 120px, 120px 120px, auto; }
 .theme-notebook .slide::before { content: ""; position: absolute; right: 42px; top: 120px; width: 34px; height: 760px; background: linear-gradient(var(--accent) 0 20%, #f59e0b 20% 40%, var(--accent2) 40% 60%, #38bdf8 60% 80%, #a78bfa 80%); border-radius: 18px; }
 .theme-copper .slide { background: radial-gradient(circle at 20% 26%, rgba(245,158,11,.18), transparent 28%), linear-gradient(135deg, var(--slide-bg), var(--bg-secondary)); }
+.theme-terminal .slide { background-image: linear-gradient(rgba(57,211,83,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(57,211,83,.07) 1px, transparent 1px), radial-gradient(circle at 82% 14%, rgba(57,211,83,.14), transparent 30%), linear-gradient(135deg, var(--slide-bg), var(--bg-secondary)); background-size: 48px 48px, 48px 48px, auto, auto; }
 .image-lightbox { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: min(6vw, 96px); background: radial-gradient(circle at 50% 42%, rgba(255,255,255,.16), transparent 36%), linear-gradient(135deg, rgba(6,10,18,.72), rgba(18,24,38,.48)); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 220ms ease, visibility 220ms ease; }
 .image-lightbox.is-open { opacity: 1; visibility: visible; pointer-events: auto; }
 .image-lightbox[hidden] { display: none; }

@@ -7,12 +7,12 @@
 <style>
 :root {
   --stage-bg: #000000;
-  --slide-bg: #14161a;
-  --bg-secondary: #1d2026;
-  --text-primary: #f4f5f7;
-  --text-secondary: #98a0ad;
-  --accent: #ff5722;
-  --accent2: #ffb74d;
+  --slide-bg: #0d1117;
+  --bg-secondary: #0f1a22;
+  --text-primary: #e6edf3;
+  --text-secondary: #8b9bab;
+  --accent: #39d353;
+  --accent2: #58a6ff;
   --panel: rgba(255,255,255,.075);
   --panel-strong: rgba(255,255,255,.12);
   --line: color-mix(in srgb, var(--text-primary) 18%, transparent);
@@ -272,6 +272,7 @@ body { font-family: var(--font-body); }
 .theme-paper .slide { background-image: linear-gradient(90deg, rgba(17,17,17,.06) 1px, transparent 1px), linear-gradient(180deg, rgba(17,17,17,.06) 1px, transparent 1px), linear-gradient(135deg, var(--slide-bg), var(--bg-secondary)); background-size: 120px 120px, 120px 120px, auto; }
 .theme-notebook .slide::before { content: ""; position: absolute; right: 42px; top: 120px; width: 34px; height: 760px; background: linear-gradient(var(--accent) 0 20%, #f59e0b 20% 40%, var(--accent2) 40% 60%, #38bdf8 60% 80%, #a78bfa 80%); border-radius: 18px; }
 .theme-copper .slide { background: radial-gradient(circle at 20% 26%, rgba(245,158,11,.18), transparent 28%), linear-gradient(135deg, var(--slide-bg), var(--bg-secondary)); }
+.theme-terminal .slide { background-image: linear-gradient(rgba(57,211,83,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(57,211,83,.07) 1px, transparent 1px), radial-gradient(circle at 82% 14%, rgba(57,211,83,.14), transparent 30%), linear-gradient(135deg, var(--slide-bg), var(--bg-secondary)); background-size: 48px 48px, 48px 48px, auto, auto; }
 .image-lightbox { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: min(6vw, 96px); background: radial-gradient(circle at 50% 42%, rgba(255,255,255,.16), transparent 36%), linear-gradient(135deg, rgba(6,10,18,.72), rgba(18,24,38,.48)); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 220ms ease, visibility 220ms ease; }
 .image-lightbox.is-open { opacity: 1; visibility: visible; pointer-events: auto; }
 .image-lightbox[hidden] { display: none; }
@@ -308,12 +309,12 @@ body { font-family: var(--font-body); }
 
 </style>
 </head>
-<body class="theme-bold" data-resource-id="10" data-design-profile="harness-complexity-spectrum" data-style-preset="Bold Signal">
+<body class="theme-terminal" data-resource-id="10" data-design-profile="harness-terminal-teardown" data-style-preset="Terminal Green">
 <div class="deck-viewport">
   <main class="deck-stage" id="deckStage">
 <section class="slide title-slide active" data-chrome="dark" data-slide-kind="title">
   <div class="title-block">
-    <p class="eyebrow reveal">Agent Harness 可视化指南 · 10</p>
+    <p class="eyebrow reveal">Agent Harness 源码拆解 · 10</p>
     <h1 class="reveal">同一个 LLM，四个不同的 Agent</h1>
     <p class="subtitle reveal">从 TinyAgent 到 OpenClaw，这份指南按复杂度阶梯拆解 Pi、OpenCode、Hermes、OpenClaw 的源码，用 30 多张图回答：LLM 周围到底是什么让它变成 agent。</p>
     <p class="source-credit reveal">原文：<a href="https://newsletter.maartengrootendorst.com/p/a-visual-guide-to-agent-harnesses" target="_blank" rel="noopener">《A Visual Guide to Agent Harnesses》</a></p>
@@ -329,7 +330,7 @@ body { font-family: var(--font-body); }
 <section class="slide" data-slide-kind="thesis">
   <div class="slide-content slide-layout split">
     <div class="text-panel bounded-copy">
-      <p class="eyebrow reveal">Agent Harness 可视化指南</p>
+      <p class="eyebrow reveal">Agent Harness 源码拆解</p>
       <h2 class="reveal">LLM 不改变，改变的是它周围的 harness：创建 prompt、执行工具、存储会话、执行护栏，这些决定了你得到的是哪个 agent。</h2>
       <p class="lead reveal">本文深入剖析 Pi、OpenCode、Hermes、OpenClaw 四个开源 Agent harness 的源码，用 30 多张原创图解回答：LLM 只是无状态的「文本进、文本出」机器，真正把它变成 agent 的是围绕它的 &lt;b&gt;harness&lt;/b&gt;——它创建 prompt、执行工具、存储会话、执行护栏。框架越复杂，能做的事越多，代价也越大。</p>
     </div>
