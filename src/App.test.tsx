@@ -27,6 +27,19 @@ describe("<App /> routing", () => {
     expect(screen.getByRole("heading", { name: /资料库/ })).toBeInTheDocument();
   });
 
+  it("navigates the home resource carousel and links llms.txt", () => {
+    renderAt("/");
+
+    expect(screen.getByText(/01 \//)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "下一页" }));
+    expect(screen.getByText(/02 \//)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "上一页" }));
+    expect(screen.getByText(/01 \//)).toBeInTheDocument();
+
+    const llmsLink = screen.getByRole("link", { name: /llms\.txt/ });
+    expect(llmsLink).toHaveAttribute("href", "/llms.txt");
+  });
+
   it("renders the about page at /about", () => {
     renderAt("/about");
     expect(screen.getByText(/关于本项目/)).toBeInTheDocument();

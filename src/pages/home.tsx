@@ -1,9 +1,21 @@
-import { ArrowRight, BookOpen, FolderTree, Layers, Presentation, Sparkles } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  FolderTree,
+  Layers,
+  Presentation,
+  Sparkles,
+} from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { GradientBadge } from "../components/gradient-badge";
 import { Button } from "../components/ui/button";
+import { useCarousel } from "../hooks/use-carousel";
+import { useInView } from "../hooks/use-in-view";
 import { getResources, type ResourceItem } from "../lib/resources";
+import { cn } from "../lib/utils";
 
 const FEATURES = [
   {
@@ -42,6 +54,105 @@ function ResourceCard({ item }: { item: ResourceItem }) {
         ))}
       </div>
     </>
+  );
+}
+
+function ResourceCarousel({ resources }: { resources: ResourceItem[] }) {
+  const { ref, inView } = useInView<HTMLElement>({ threshold: 0.2 });
+  const carousel = useCarousel({ count: resources.length, intervalMs: 5000, enabled: inView });
+  const active = resources[carousel.index];
+
+  return (
+    <section
+      ref={ref}
+      aria-label="资料库轮播"
+      aria-roledescription="carousel"
+      className={cn(
+        "resource-carousel flex min-h-[70vh] flex-col justify-center gap-8",
+        inView && "is-visible",
+      )}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Layers className="h-5 w-5 text-vermillion" />
+          <h2 className="font-display text-3xl font-bold text-ink">资料库</h2>
+        </div>
+        <span className="font-mono-tech text-xs text-muted-foreground">
+          {String(carousel.index + 1).padStart(2, "0")} /{" "}
+          {String(resources.length).padStart(2, "0")}
+        </span>
+      </div>
+
+      <div
+        className="carousel-viewport"
+        onPointerEnter={carousel.pause}
+        onPointerLeave={carousel.resume}
+      >
+        <div
+          className="carousel-track"
+          style={{ transform: `translateX(-${carousel.index * 100}%)` }}
+        >
+          {resources.map((item) => {
+            const isActive = item.id === active?.id;
+            return (
+              <div key={item.id} aria-hidden={!isActive} className="carousel-slide">
+                {item.studyUrl ? (
+                  <Link
+                    to={`/learn/${item.id}`}
+                    className="index-card mx-auto flex min-h-[300px] max-w-3xl flex-col gap-3 p-8"
+                  >
+                    <ResourceCard item={item} />
+                  </Link>
+                ) : (
+                  <div
+                    aria-disabled="true"
+                    className="index-card mx-auto flex min-h-[300px] max-w-3xl cursor-not-allowed flex-col gap-3 p-8 opacity-75"
+                  >
+                    <ResourceCard item={item} />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between">
+        <div className="flex gap-2">
+          {resources.map((item, position) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-label={`查看资料 ${item.id}`}
+              aria-current={item.id === active?.id}
+              onClick={() => carousel.goTo(position)}
+              className={cn(
+                "size-2 rounded-[1px] border border-ink transition-colors",
+                item.id === active?.id ? "bg-ink" : "bg-transparent hover:bg-ink/40",
+              )}
+            />
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            aria-label="上一页"
+            onClick={carousel.prev}
+            className="btn-ink grid size-10 place-items-center rounded-sm bg-card text-ink"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            aria-label="下一页"
+            onClick={carousel.next}
+            className="btn-ink grid size-10 place-items-center rounded-sm bg-card text-ink"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -104,36 +215,15 @@ export function HomePage() {
             </div>
           ))}
         </div>
+        <div className="flex justify-center">
+          <span className="font-mono-tech text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+            ↓ 下一屏 · 资料库轮播
+          </span>
+        </div>
       </section>
 
-      {/* ===== 资料列表 ===== */}
-      <section className="reveal flex flex-col gap-8" style={{ animationDelay: "350ms" }}>
-        <div className="flex items-center gap-3">
-          <Layers className="h-5 w-5 text-vermillion" />
-          <h2 className="font-display text-3xl font-bold text-ink">资料库</h2>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {resources.map((item) =>
-            item.studyUrl ? (
-              <Link
-                key={item.id}
-                to={`/learn/${item.id}`}
-                className="index-card flex flex-col gap-3 p-6"
-              >
-                <ResourceCard item={item} />
-              </Link>
-            ) : (
-              <div
-                key={item.id}
-                aria-disabled="true"
-                className="index-card flex cursor-not-allowed flex-col gap-3 p-6 opacity-75"
-              >
-                <ResourceCard item={item} />
-              </div>
-            ),
-          )}
-        </div>
-      </section>
+      {/* ===== 资料库轮播 ===== */}
+      <ResourceCarousel resources={resources} />
     </div>
   );
 }
