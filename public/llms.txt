@@ -1,0 +1,158 @@
+---
+site: Slack AI Agent
+url: https://slack.chaosmic.cn
+repository: https://github.com/chaos-design/slack
+license: Apache-2.0
+language: zh-CN
+updated: 2026-12-05
+---
+
+# Slack AI Agent 资料库
+
+Slack 是一个面向 AI Agent 学习资料的 React 单页站点，收录来自 Anthropic、OpenAI、
+Claude Code、LangChain、X / 社区等的高质量 Agent 工程文章，并整理为中英对照精读页
+（Studies）与配套 16:9 幻灯片（Slides）。线上地址：https://slack.chaosmic.cn 。
+
+## 阅读说明
+
+- 每个资源以编号目录 `resources/<id>/` 组织，`meta.json` 声明来源、标签与文件映射。
+- 精读页路由：`/learn/<id>`；幻灯片路由：`/slides/<id>` 与 `/slides/<id>/<slug>`。
+- 多 study 目录中，第 2、3 个 study 使用 `<id>-2`、`<id>-3` 等路由 id。
+- 前端通过 `import.meta.glob` 在构建期扫描资源，Studies 与 Slides 均以 iframe 原样渲染。
+- 以下条目按路由 id 列出，均附来源原文与本地精读/幻灯片入口。
+
+## 资料目录
+
+### 01 — 构建高效 AI Agent
+- 来源: https://www.anthropic.com/engineering/building-effective-agents
+- 标签: AI Agent / Anthropic / 工作流 / 工具使用
+- 简介: Anthropic 总结构建 Agent 的工程原则——从简单 LLM 调用起步，用评估驱动复杂度升级，
+  并在 workflow 与 autonomous agent 之间做清晰取舍。
+- 精读: /learn/01 / 幻灯片: /slides/01
+
+### 02 — 构建 AI Agent 的实践指南
+- 来源: https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents
+- 标签: AI Agent / OpenAI / Guardrails / 编排
+- 简介: OpenAI 将 Agent 定义为代表用户管理工作流、动态调用工具并在护栏内完成任务的系统；
+  落地路径是先判断适用场景，再以模型、工具、指令、评估、护栏与人工介入渐进扩展。
+- 精读: /learn/02 / 幻灯片: /slides/02
+
+### 03 — Responses API 的计算机环境
+- 来源: https://openai.com/index/equip-responses-api-computer-environment
+- 标签: OpenAI / Responses API / Shell Tool / Agent Skills
+- 简介: 说明 Responses API 的价值在于把 shell tool、托管容器、文件系统、数据库、
+  受控网络、skills 与 compaction 组合成可执行、可复用、可长期运行的 Agent 计算环境。
+- 精读: /learn/03 / 幻灯片: /slides/03
+
+### 04 — Claude Code 动态工作流
+- 来源: https://claude.com/blog/a-harness-for-every-task-dynamic-workflows-in-claude-code
+- 标签: Claude Code / Dynamic Workflows / Agent Harness / 多代理协作
+- 简介: 介绍 Claude Code 的 dynamic workflows——让模型为复杂任务即时生成专用 harness，
+  通过多代理、验证、锦标赛、循环等模式缓解长任务中的懒惰、偏置与目标漂移。
+- 精读: /learn/04 / 幻灯片: /slides/04
+
+### 05 — AI Agent 上下文工程完整指南
+- 来源: https://x.com/sairahul1/status/2067171101978071501
+- 标签: AI Agent / Context Engineering / 上下文工程 / Agent 架构
+- 简介: Rahul 系统梳理上下文退化问题，提出 Write / Select / Compress / Isolate 四类策略，
+  并解释上下文失败模式、系统提示词、KV-cache 与分阶段压缩工作流。
+- 精读: /learn/05 / 幻灯片: /slides/05
+
+### 06 — 可自我修复的 Agent Harness
+- 来源: https://x.com/akshay_pachaar/status/2064051835636498924
+- 标签: AI Agent / Observability / Agent Harness / Evals
+- 简介: 以 Opik 为例说明生产 Agent 的观测链路不应止步于 trace，而应形成从失败诊断、
+  代码修复、沙箱验证到回归测试沉淀的闭环。
+- 精读: /learn/06 / 幻灯片: /slides/06
+
+### 07 — Loop Engineering 及长任务 / 上下文工程专题（多 study 目录）
+目录 07 含 3 个 study，路由 id 依次为 `07`、`07-2`、`07-3`。
+
+- 07  Loop Engineering：AI Coding Agents 的新范式
+  - 来源: https://www.mindstudio.ai/blog/what-is-loop-engineering-ai-coding-agents
+  - 标签: AI Agent / Loop Engineering / AI Coding / 工作流
+  - 简介: 把单次提示转为带目标、工具、上下文管理、终止条件与错误恢复的迭代式 Agent 工作流。
+  - 精读: /learn/07 / 幻灯片: /slides/07
+- 07-2  Long-running Claude：面向科学计算的长任务 Agent 工作流
+  - 来源: https://www.anthropic.com/research/long-running-Claude
+  - 标签: Claude Code / Scientific Computing / AI Agent / Long-running Agents
+  - 简介: 展示如何用 Claude Code 完成跨天科学计算任务，通过 CLAUDE.md、CHANGELOG.md、
+    test oracle、Git/tmux/SLURM 与 Ralph loop 建立可恢复、可验证的工作流。
+  - 精读: /learn/07-2 / 幻灯片: /slides/07-2
+- 07-3  Breaking Down Context Engineering：拆解 Agent 上下文工程
+  - 来源: https://www.newsletter.swirlai.com/p/breaking-down-context-engineering
+  - 标签: Context Engineering / AI Agent / RAG / Memory / Tool Use
+  - 简介: 从系统指令、用户提示、检索上下文、短期状态、长期记忆、工具到结构化输出，
+    拆解 Agentic System 中上下文管理的工程挑战。
+  - 精读: /learn/07-3 / 幻灯片: /slides/07-3
+
+### 08 — RAG / Harness / Loop 工程专题（多 study 目录）
+目录 08 含 5 个 study，路由 id 依次为 `08`、`08-2`、`08-3`、`08-4`、`08-5`。
+
+- 08  You're Doing RAG Wrong：用问答知识单元替代文本切块
+  - 来源: https://x.com/akshay_pachaar/status/2052743644411765230
+  - 标签: RAG / Vector Search / Knowledge Distillation / AI Agent
+  - 简介: 讨论以文本 chunk 作为嵌入单元的局限，介绍以问题、验证答案与治理字段组成
+    的 IdeaBlock / QA Packet 作为更可靠的检索单元。
+  - 精读: /learn/08 / 幻灯片: /slides/08
+- 08-2  Responses API 的计算机环境
+  - 来源: https://openai.com/index/equip-responses-api-computer-environment
+  - 标签: OpenAI / Responses API / Shell Tool / Agent Skills
+  - 精读: /learn/08-2 / 幻灯片: /slides/08-2
+- 08-3  Harness Engineering：Agent-first 时代的工程组织方式
+  - 来源: https://openai.com/index/harness-engineering/
+  - 标签: OpenAI / Codex / Harness Engineering / Agent-first Engineering
+  - 简介: 复盘小团队如何用 Codex 在五个月构建约百万行内部代码，把工程师角色从手写代码
+    转向设计环境、约束、反馈回路与代码仓库知识系统。
+  - 精读: /learn/08-3 / 幻灯片: /slides/08-3
+- 08-4  The Art of Loop Engineering：把 Agent 能力做成多层反馈循环
+  - 来源: https://www.langchain.com/blog/the-art-of-loop-engineering
+  - 标签: LangChain / Loop Engineering / Deep Agents / Agent Architecture
+  - 简介: 把 Agent 能力拆为 Agent loop、verification loop、event-driven loop 与
+    hill climbing loop 四层，说明如何用 LangChain / LangSmith 原语落地。
+  - 精读: /learn/08-4 / 幻灯片: /slides/08-4
+- 08-5  Long-running Claude：面向科学计算的长任务 Agent 工作流
+  - 来源: https://www.anthropic.com/research/long-running-Claude
+  - 标签: Claude Code / Scientific Computing / AI Agent / Long-running Agents
+  - 精读: /learn/08-5 / 幻灯片: /slides/08-5
+
+### 09 — 代码评审与子 Agent 折叠（多 study 目录）
+目录 09 含 2 个 study，路由 id 依次为 `09`、`09-2`。
+
+- 09  Claude Code 团队怎么做代码评审
+  - 来源: https://claude.dev/blog/solving-code-review-at-anthropic
+  - 标签: Claude Code / Code Review / AI Agent / 工程实践
+  - 简介: 复盘 Claude Code 团队的代码评审流程——以七层检查替代逐行人工阅读，
+    用风险分级决定人工批准强度，并把事故转成评审器的长期评测集。
+  - 精读: /learn/09 / 幻灯片: /slides/09
+- 09-2  何时把子 Agent 折叠进主循环
+  - 标签: Agent 架构 / Subagents / Claude Platform / 工程实践
+  - 简介: 复盘企业级 Agent 部署——何时该把路由器、规划器与领域子 Agent 折叠进单一主循环，
+    以及从多 Agent 系统分阶段迁移到单 Agent 循环的可执行路径。
+  - 精读: /learn/09-2 / 幻灯片: /slides/09-2
+
+## 站点功能
+
+- 动态资料库：由 `resources/<id>/meta.json` 驱动，自动生成首页卡片、学习页侧边栏与搜索。
+- Studies 精读：`/learn/<id>`，中英对照、词汇悬浮提示、来源图像，iframe 原样渲染。
+- Slides 演示：`/slides/<id>` 与 `/slides/<id>/<slug>`，全屏 16:9，支持键盘 / 触摸 / 滚轮翻页。
+- 水墨视觉系统：米纸背景、焦墨文字、硬边卡片、朱砂强调色，并带浮动主题色选择器。
+- 搜索：学习页搜索浮层按名称、简介、标签过滤资料。
+
+## 技术栈
+
+- Runtime: Node.js >= 20.19.0，pnpm 10.18.1
+- Frontend: React 19、TypeScript、React Router 7
+- Build: Vite 8
+- Styling: Tailwind CSS 4（CSS-first）、shadcn/ui、Emotion
+- Icons / Analytics: lucide-react、Vercel Analytics
+- Quality: Biome、TypeScript strict、Vitest / Testing Library / jsdom、V8 coverage
+- Deploy: Vercel，SPA rewrites
+
+## 相关入口
+
+- 项目文档（人类 + 开发者）: https://github.com/chaos-design/slack/blob/main/AGENTS.md
+- 使用说明: https://github.com/chaos-design/slack/blob/main/README.md
+- 站点首页: https://slack.chaosmic.cn
+- 学习工作台: https://slack.chaosmic.cn/learn
+- 项目说明页: https://slack.chaosmic.cn/about
