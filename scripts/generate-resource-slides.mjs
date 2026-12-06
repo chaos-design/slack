@@ -349,6 +349,105 @@ const resourceRules = {
     ],
     theme: darkTheme("#050d18", "#0a1729", "#e6f4ff", "#8fb4cf", "#38bdf8", "#f59e0b"),
   },
+  10: {
+    profile: "harness-complexity-spectrum",
+    preset: "Bold Signal",
+    className: "theme-bold",
+    eyebrow: "Agent Harness 可视化指南",
+    title: "同一个 LLM，四个不同的 Agent",
+    subtitle:
+      "从 TinyAgent 到 OpenClaw，这份指南按复杂度阶梯拆解 Pi、OpenCode、Hermes、OpenClaw 的源码，用 30 多张图回答：LLM 周围到底是什么让它变成 agent。",
+    thesis:
+      "LLM 不改变，改变的是它周围的 harness：创建 prompt、执行工具、存储会话、执行护栏，这些决定了你得到的是哪个 agent。",
+    agenda: [
+      "什么是 Agent Harness",
+      "TinyAgent 基线",
+      "Pi：极简与掌控",
+      "OpenCode：解耦与委托",
+      "Hermes：个人助理层",
+      "技能学习",
+      "OpenClaw：全天候运行时",
+      "记忆管理",
+      "横向对比与选择",
+      "完整解剖",
+    ],
+    agendaDescriptions: [
+      "LLM 是无状态「文本进、文本出」机器；harness 是把它变成 agent 的外壳。",
+      "TinyAgent 用约 600 行展示 ReAct 循环：推理、调工具、观察结果。",
+      "Pi 给出生产级极简形态：compaction、surgical edit、日志截断与运行中转向。",
+      "OpenCode 用服务器与数据库脱离终端，Code Mode 与子 agent 批量交接工作。",
+      "Hermes 在编码核心上叠加个人助理：USER.md/MEMORY.md 记忆与 50+ 懒加载技能。",
+      "会话 10+ 次工具调用后，review agent 把 trace 蒸馏成可复用技能；子 agent 并行汇总。",
+      "OpenClaw 常驻化：多渠道隐私边界、30 分钟 heartbeat、compaction 前 memory flush。",
+      "Agentic RAG 混合 BM25 与嵌入，加 MMR 和 30 天衰减；夜间 Scheduled Dreaming 巩固记忆。",
+      "系统提示词、压缩策略与会话存储各不相同，选择取决于目标场景。",
+      "LLM 居中且不被改变——「从词到行动，从 LLM 到 agent」。",
+    ],
+    sectionIndexes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    imageIndexes: [0, 6, 7, 11, 13, 16, 19, 21, 22],
+    visualPlacements: [
+      { asset: 1, after: 2, title: "Pi 的默认能力与会话结构" },
+      { asset: 2, after: 2, title: "Compaction 压缩过去、保留现在" },
+      { asset: 3, after: 3, title: "Code Mode 把工具调用写成脚本" },
+      { asset: 4, after: 3, title: "子 agent 吸收读类任务的上下文" },
+      { asset: 5, after: 5, title: "Review Agent 把会话蒸馏成技能" },
+      { asset: 6, after: 6, title: "Heartbeat 让 Agent 保持清醒" },
+      { asset: 7, after: 8, title: "五个 harness 放在一张表里" },
+      { asset: 8, after: 9, title: "所有原则映射回一张解剖图" },
+    ],
+    leadVisualTitle: "同一个 LLM，四个不同的 Agent",
+    closingTitle: "从词到行动，从 LLM 到 Agent",
+    closingLead:
+      "harness 不改变 LLM 的权重，它只是把 LLM 包裹起来：创建 prompt、执行工具、存储会话、执行护栏。你在哪个场景，就选哪个 harness。",
+    visualNarratives: [
+      {
+        caption: "同一个 LLM，四个不同的 harness",
+        explanation:
+          "图中把同一个 LLM 放进 Pi、OpenCode、Hermes 与 OpenClaw：Pi 最极简，OpenCode 用共享服务器，Hermes 把技能循环写回记忆，OpenClaw 接入 30 多个聊天渠道。",
+      },
+      {
+        caption: "认识 Pi",
+        explanation:
+          "这张图给出 Pi 的极简终端定位：无服务器、四个默认工具（read/write/edit/bash）、可分支的 JSONL 会话树，以及运行中转向能力。",
+      },
+      {
+        caption: "Pi 的上下文压缩",
+        explanation:
+          "上下文窗口填到 184k token 时，较早轮次被摘要、最近 20k token 原样保留——用「正在做什么」的准确理解换掉陈旧历史。",
+      },
+      {
+        caption: "Code Mode 对比逐轮工具调用",
+        explanation:
+          "标准做法是三轮 JSON 工具乒乓；Code Mode 让模型写一段短脚本一次执行整串调用，全部完成才看输出。这是 CodeAct 方法论的实例。",
+      },
+      {
+        caption: "子 agent 吸收读类任务的上下文",
+        explanation:
+          "隔离的只读子 agent 吸收 25 个文件共 40k token，只交回约 200 token 的摘要，防止大段搜索噪声进入主 agent 的上下文。",
+      },
+      {
+        caption: "技能学习",
+        explanation:
+          "最终答案立刻发出，后台 review agent 把会话中 10+ 次工具调用蒸馏成可复用的 SKILL.md——结合 Voyager 的技能库与 Reflexion 的自省。",
+      },
+      {
+        caption: "Heartbeat 时间线",
+        explanation:
+          "cron 任务在 08:00 生成摘要；8:30 与 9:00 的 heartbeat 静默；9:30 重要邮件到达后 agent 主动通知。规则写在 HEARTBEAT.md。",
+      },
+      {
+        caption: "五个 harness 的对比表",
+        explanation:
+          "表格把 TinyAgent、Pi、OpenCode、Hermes 与 OpenClaw 的最佳场景与主要权衡并排：从 600 行的教学基线到常驻多渠道运行时。",
+      },
+      {
+        caption: "完整解剖图",
+        explanation:
+          "这张图把 Interfaces、Multi-Agent、Memory、Tools 与 Planning 映射回书里统一的 agent 概念锚点：LLM 在中心，harness 是围绕它的一切。",
+      },
+    ],
+    theme: darkTheme("#14161a", "#1d2026", "#f4f5f7", "#98a0ad", "#ff5722", "#ffb74d"),
+  },
 };
 
 const slideRules = {
