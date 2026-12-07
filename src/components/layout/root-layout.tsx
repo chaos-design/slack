@@ -1,4 +1,4 @@
-import { Asterisk } from "lucide-react";
+import { Asterisk, Bot } from "lucide-react";
 import type { MouseEvent, SVGProps } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { cn } from "../../lib/utils";
@@ -68,15 +68,26 @@ export function RootLayout() {
       <footer className="relative z-10 border-t-2 border-ink bg-paper/85 backdrop-blur">
         <div className="mx-auto flex w-full max-w-4xl flex-col items-start justify-between gap-2 px-6 py-6 font-mono-tech text-xs text-muted-foreground sm:flex-row sm:items-center">
           <span>© {new Date().getFullYear()} Slack AI Agent — Apache-2.0</span>
-          <a
-            href="https://github.com/chaos-design/slack"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 text-ink transition-colors hover:text-vermillion"
-          >
-            <GithubMark className="h-6 w-6 text-primary" />
-            <span className="font-mono-tech text-xs">chaos-design/slack</span>
-          </a>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <a
+              href="/llms.txt"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-ink transition-colors hover:text-vermillion"
+            >
+              <Bot className="h-4 w-4 text-primary" />
+              <span className="font-mono-tech text-xs">llms.txt</span>
+            </a>
+            <a
+              href="https://github.com/chaos-design/slack"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 text-ink transition-colors hover:text-vermillion"
+            >
+              <GithubMark className="h-6 w-6 text-primary" />
+              <span className="font-mono-tech text-xs">chaos-design/slack</span>
+            </a>
+          </div>
         </div>
       </footer>
     </div>
