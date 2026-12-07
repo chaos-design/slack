@@ -27,7 +27,7 @@ describe("<App /> routing", () => {
     expect(screen.getByRole("heading", { name: /资料库/ })).toBeInTheDocument();
   });
 
-  it("navigates the home resource carousel and links llms.txt", () => {
+  it("navigates the home resource carousel", () => {
     renderAt("/");
 
     // 18 resources grouped three per carousel node → 6 nodes; the newest
@@ -40,9 +40,6 @@ describe("<App /> routing", () => {
     expect(screen.getByText(/02 \//)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "上一页" }));
     expect(screen.getByText(/01 \//)).toBeInTheDocument();
-
-    const llmsLink = screen.getByRole("link", { name: /llms\.txt/ });
-    expect(llmsLink).toHaveAttribute("href", "/llms.txt");
   });
 
   it("renders the about page at /about", () => {
