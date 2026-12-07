@@ -30,6 +30,11 @@ describe("<App /> routing", () => {
   it("navigates the home resource carousel and links llms.txt", () => {
     renderAt("/");
 
+    // 18 resources grouped three per carousel node → 6 nodes; the newest
+    // resource leads the first node.
+    expect(screen.getByRole("link", { name: /Agent Harness 可视化指南/ })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /查看第 .* 组资料/ })).toHaveLength(6);
+
     expect(screen.getByText(/01 \//)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "下一页" }));
     expect(screen.getByText(/02 \//)).toBeInTheDocument();

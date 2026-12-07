@@ -14,6 +14,7 @@ import { GradientBadge } from "../components/gradient-badge";
 import { Button } from "../components/ui/button";
 import { useCarousel } from "../hooks/use-carousel";
 import { useInView } from "../hooks/use-in-view";
+import { chunk } from "../lib/chunk";
 import { getResources, type ResourceItem } from "../lib/resources";
 import { cn } from "../lib/utils";
 
@@ -59,8 +60,8 @@ function ResourceCard({ item }: { item: ResourceItem }) {
 
 function ResourceCarousel({ resources }: { resources: ResourceItem[] }) {
   const { ref, inView } = useInView<HTMLElement>({ threshold: 0.2 });
-  const carousel = useCarousel({ count: resources.length, intervalMs: 5000, enabled: inView });
-  const active = resources[carousel.index];
+  const pages = chunk(resources, 3);
+  const carousel = useCarousel({ count: pages.length, intervalMs: 5000, enabled: inView });
 
   return (
     <section
@@ -78,8 +79,7 @@ function ResourceCarousel({ resources }: { resources: ResourceItem[] }) {
           <h2 className="font-display text-3xl font-bold text-ink">资料库</h2>
         </div>
         <span className="font-mono-tech text-xs text-muted-foreground">
-          {String(carousel.index + 1).padStart(2, "0")} /{" "}
-          {String(resources.length).padStart(2, "0")}
+          {String(carousel.index + 1).padStart(2, "0")} / {String(pages.length).padStart(2, "0")}
         </span>
       </div>
 
@@ -92,25 +92,31 @@ function ResourceCarousel({ resources }: { resources: ResourceItem[] }) {
           className="carousel-track"
           style={{ transform: `translateX(-${carousel.index * 100}%)` }}
         >
-          {resources.map((item) => {
-            const isActive = item.id === active?.id;
+          {pages.map((page, pageIndex) => {
+            const isActive = pageIndex === carousel.index;
             return (
-              <div key={item.id} aria-hidden={!isActive} className="carousel-slide">
-                {item.studyUrl ? (
-                  <Link
-                    to={`/learn/${item.id}`}
-                    className="index-card mx-auto flex min-h-[300px] max-w-3xl flex-col gap-3 p-8"
-                  >
-                    <ResourceCard item={item} />
-                  </Link>
-                ) : (
-                  <div
-                    aria-disabled="true"
-                    className="index-card mx-auto flex min-h-[300px] max-w-3xl cursor-not-allowed flex-col gap-3 p-8 opacity-75"
-                  >
-                    <ResourceCard item={item} />
-                  </div>
-                )}
+              <div key={page[0]?.id ?? pageIndex} aria-hidden={!isActive} className="carousel-page">
+                <div className="grid gap-4 sm:grid-cols-3">
+                  {page.map((item) =>
+                    item.studyUrl ? (
+                      <Link
+                        key={item.id}
+                        to={`/learn/${item.id}`}
+                        className="index-card flex h-full flex-col gap-3 p-6"
+                      >
+                        <ResourceCard item={item} />
+                      </Link>
+                    ) : (
+                      <div
+                        key={item.id}
+                        aria-disabled="true"
+                        className="index-card flex h-full cursor-not-allowed flex-col gap-3 p-6 opacity-75"
+                      >
+                        <ResourceCard item={item} />
+                      </div>
+                    ),
+                  )}
+                </div>
               </div>
             );
           })}
@@ -119,16 +125,16 @@ function ResourceCarousel({ resources }: { resources: ResourceItem[] }) {
 
       <div className="flex items-center justify-between">
         <div className="flex gap-2">
-          {resources.map((item, position) => (
+          {pages.map((page, position) => (
             <button
-              key={item.id}
+              key={page[0]?.id ?? position}
               type="button"
-              aria-label={`查看资料 ${item.id}`}
-              aria-current={item.id === active?.id}
+              aria-label={`查看第 ${position + 1} 组资料`}
+              aria-current={position === carousel.index}
               onClick={() => carousel.goTo(position)}
               className={cn(
                 "size-2 rounded-[1px] border border-ink transition-colors",
-                item.id === active?.id ? "bg-ink" : "bg-transparent hover:bg-ink/40",
+                position === carousel.index ? "bg-ink" : "bg-transparent hover:bg-ink/40",
               )}
             />
           ))}
