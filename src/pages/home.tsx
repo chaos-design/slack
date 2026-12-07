@@ -96,7 +96,14 @@ function ResourceCarousel({ resources }: { resources: ResourceItem[] }) {
             const isActive = pageIndex === carousel.index;
             return (
               <div key={page[0]?.id ?? pageIndex} aria-hidden={!isActive} className="carousel-page">
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div
+                  className={cn(
+                    "grid gap-4",
+                    page.length === 3 && "sm:grid-cols-3",
+                    page.length === 2 && "mx-auto sm:max-w-3xl sm:grid-cols-2",
+                    page.length === 1 && "mx-auto sm:max-w-xl",
+                  )}
+                >
                   {page.map((item) =>
                     item.studyUrl ? (
                       <Link
