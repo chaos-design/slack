@@ -9,7 +9,6 @@ export type UseCarouselOptions = {
 export type CarouselState = {
   index: number;
   count: number;
-  autoAdvance: boolean;
   next: () => void;
   prev: () => void;
   goTo: (target: number) => void;
@@ -24,13 +23,14 @@ function clampIndex(target: number, count: number) {
 }
 
 /**
- * Carousel position with optional auto-advance.
+ * Carousel position with a persistent auto-advance timer.
  *
- * - `next` / `prev` / `goTo` wrap around and stop the auto-advance loop.
- * - `pause` / `resume` are transient (hover / focus) and do not clear
- *   `autoAdvance`.
- * - The timer only runs when `enabled`, `count > 1`, auto-advance is on,
- *   and the carousel is not paused.
+ * - `next` / `prev` / `goTo` wrap around; the timer keeps running
+ *   afterwards, so the deck always keeps rotating on schedule.
+ * - `pause` / `resume` are transient (hover / focus) and only suspend
+ *   the timer while active.
+ * - The timer runs when `enabled`, `count > 1`, not paused, and the
+ *   interval is positive.
  */
 export function useCarousel({
   count,
@@ -38,22 +38,18 @@ export function useCarousel({
   enabled = true,
 }: UseCarouselOptions): CarouselState {
   const [index, setIndex] = useState(0);
-  const [autoAdvance, setAutoAdvance] = useState(true);
   const [paused, setPaused] = useState(false);
 
   const next = useCallback(() => {
-    setAutoAdvance(false);
     setIndex((current) => clampIndex(current + 1, count));
   }, [count]);
 
   const prev = useCallback(() => {
-    setAutoAdvance(false);
     setIndex((current) => clampIndex(current - 1, count));
   }, [count]);
 
   const goTo = useCallback(
     (target: number) => {
-      setAutoAdvance(false);
       setIndex(clampIndex(target, count));
     },
     [count],
@@ -68,21 +64,12 @@ export function useCarousel({
   }, [count]);
 
   useEffect(() => {
-    if (!enabled || count <= 1 || !autoAdvance || paused || intervalMs <= 0) return;
+    if (!enabled || count <= 1 || paused || intervalMs <= 0) return;
     const timer = window.setInterval(() => {
       setIndex((current) => (current + 1) % count);
     }, intervalMs);
     return () => window.clearInterval(timer);
-  }, [enabled, count, autoAdvance, paused, intervalMs]);
+  }, [enabled, count, paused, intervalMs]);
 
-  return {
-    index: clampIndex(index, count),
-    count,
-    autoAdvance,
-    next,
-    prev,
-    goTo,
-    pause,
-    resume,
-  };
+  return { index: clampIndex(index, count), count, next, prev, goTo, pause, resume };
 }

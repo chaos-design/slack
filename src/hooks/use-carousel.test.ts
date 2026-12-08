@@ -12,11 +12,10 @@ describe("useCarousel", () => {
     vi.useRealTimers();
   });
 
-  it("starts at index 0 with auto-advance enabled", () => {
+  it("starts at index 0", () => {
     const { result } = renderHook(() => useCarousel({ count: 4 }));
     expect(result.current.index).toBe(0);
     expect(result.current.count).toBe(4);
-    expect(result.current.autoAdvance).toBe(true);
   });
 
   it("advances automatically on the interval", () => {
@@ -66,7 +65,6 @@ describe("useCarousel", () => {
     act(() => result.current.prev());
 
     expect(result.current.index).toBe(2);
-    expect(result.current.autoAdvance).toBe(false);
   });
 
   it("wraps next forwards across the end", () => {
@@ -79,18 +77,23 @@ describe("useCarousel", () => {
     expect(result.current.index).toBe(0);
   });
 
-  it("manual navigation stops the auto-advance timer", () => {
+  it("keeps auto-advancing after manual navigation", () => {
     const { result } = renderHook(() => useCarousel({ count: 4, intervalMs: 1000 }));
 
     act(() => result.current.goTo(2));
     expect(result.current.index).toBe(2);
-    expect(result.current.autoAdvance).toBe(false);
 
     act(() => {
-      vi.advanceTimersByTime(10000);
+      vi.advanceTimersByTime(1000);
     });
 
-    expect(result.current.index).toBe(2);
+    expect(result.current.index).toBe(3);
+
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+
+    expect(result.current.index).toBe(1);
   });
 
   it("pauses transiently and resumes auto-advance", () => {

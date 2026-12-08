@@ -109,7 +109,7 @@ function ResourceCarousel({ resources }: { resources: ResourceItem[] }) {
                       <Link
                         key={item.id}
                         to={`/learn/${item.id}`}
-                        className="index-card flex flex-col gap-3 p-6"
+                        className="index-card flex h-full flex-col gap-3 p-6"
                       >
                         <ResourceCard item={item} />
                       </Link>
@@ -117,7 +117,7 @@ function ResourceCarousel({ resources }: { resources: ResourceItem[] }) {
                       <div
                         key={item.id}
                         aria-disabled="true"
-                        className="index-card flex cursor-not-allowed flex-col gap-3 p-6 opacity-75"
+                        className="index-card flex h-full cursor-not-allowed flex-col gap-3 p-6 opacity-75"
                       >
                         <ResourceCard item={item} />
                       </div>
