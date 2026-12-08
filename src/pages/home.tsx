@@ -44,11 +44,11 @@ function ResourceCard({ item }: { item: ResourceItem }) {
         <span className="font-display text-2xl font-black text-vermillion">{item.id}</span>
         <span className="font-display text-xl font-bold text-ink">{item.meta.name}</span>
       </div>
-      <p className="line-clamp-4 text-sm leading-relaxed text-muted-foreground">
+      <p className="line-clamp-5 text-sm leading-relaxed text-muted-foreground">
         {item.meta.description}
       </p>
-      <div className="mt-auto flex flex-wrap gap-1.5 pt-2">
-        {item.meta.tags?.map((tag) => (
+      <div className="mt-auto flex max-w-full flex-nowrap gap-1.5 overflow-hidden pt-2">
+        {item.meta.tags?.slice(0, 4).map((tag) => (
           <span
             key={tag}
             className="rounded-full border border-border px-2.5 py-0.5 font-mono-tech text-[10px] text-muted-foreground"
@@ -194,7 +194,7 @@ export function HomePage() {
   const resources = getResources();
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3">
       {/* ===== Hero ===== */}
       <header className="flex flex-col gap-7">
         <div className="reveal" style={{ animationDelay: "0ms" }}>
