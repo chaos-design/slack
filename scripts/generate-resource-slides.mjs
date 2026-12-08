@@ -944,7 +944,7 @@ function renderDeck({ data, meta, resourceId, rule, sourceAssets, studyMeta }) {
 
   const slides = [
     titleSlide({ resourceId, rule, sourceTitle, sourceUrl }),
-    overviewSlide({ rule }),
+    ...overviewSlides({ rule }),
     thesisSlide({ data, keyPoints, rule, sourceTitle, sourceUrl }),
     keyPointsSlide({ keyPoints, rule }),
     summarySlide({ rule, summaryCards }),
@@ -1058,18 +1058,30 @@ function titleSlide({ resourceId, rule, sourceTitle, sourceUrl }) {
 </section>`;
 }
 
-function overviewSlide({ rule }) {
+function overviewSlides({ rule }) {
   const agendaItems = rule.agenda;
+  const pageSize = 5;
+  const pageCount = Math.ceil(agendaItems.length / pageSize);
 
-  return `<section class="slide" data-slide-kind="overview">
+  return Array.from({ length: pageCount }, (_, pageIndex) => {
+    const items = agendaItems.slice(pageIndex * pageSize, pageIndex * pageSize + pageSize);
+    const partLabel = pageCount > 1 ? ` · ${pageIndex + 1}/${pageCount}` : "";
+    const cards = items
+      .map((item, index) => {
+        const globalIndex = pageIndex * pageSize + index + 1;
+        return numberedCard(item, formatAgendaDescription(rule, globalIndex), globalIndex);
+      })
+      .join("");
+    const continuation = pageCount > 1 && pageIndex > 0 ? " · 续" : "";
+    const slideKind = pageCount > 1 ? `overview-${pageIndex + 1}` : "overview";
+    return `<section class="slide" data-slide-kind="${slideKind}">
   <div class="slide-content">
-    <p class="eyebrow reveal">阅读路径 · 高密度 / 阅读优先</p>
-    <h2 class="reveal">这份 deck 的阅读路径</h2>
-    <div class="agenda-grid module-grid items-${agendaItems.length}" data-count="${agendaItems.length}">${agendaItems
-      .map((item, index) => numberedCard(item, formatAgendaDescription(rule, index + 1), index + 1))
-      .join("")}</div>
+    <p class="eyebrow reveal">阅读路径${partLabel} · 高密度 / 阅读优先</p>
+    <h2 class="reveal">这份 deck 的阅读路径${continuation}</h2>
+    <div class="agenda-grid module-grid items-${items.length}" data-count="${items.length}">${cards}</div>
   </div>
 </section>`;
+  });
 }
 
 function thesisSlide({ data, keyPoints, rule, sourceTitle, sourceUrl }) {
