@@ -228,11 +228,6 @@ export function HomePage() {
             </div>
           ))}
         </div>
-        <div className="flex justify-center">
-          <span className="font-mono-tech text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-            ↓ 下一屏 · 资料库轮播
-          </span>
-        </div>
       </section>
 
       {/* ===== 资料库轮播 ===== */}
