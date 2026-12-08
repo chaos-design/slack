@@ -231,6 +231,17 @@ body { font-family: var(--font-body); }
 .module-grid.items-9 { grid-template-columns: repeat(3, minmax(0,1fr)); }
 .agenda-grid.items-7 .info-card { min-height: 150px; padding: 20px; }
 .agenda-grid.items-7 .info-card p { font-size: 18px; }
+/* Multi-row agenda grids (the 3+2 split of a long reading path): let the
+   grid fill the slide's vertical space, split it into two equal rows, and
+   stretch every card to its cell so all cards on the page share one height
+   instead of the narrow top row towering over the wider bottom row. */
+.agenda-grid.items-5 {
+  flex: 1;
+  min-height: 0;
+  max-height: 660px;
+  grid-template-rows: 1fr 1fr;
+}
+.agenda-grid.items-5 .info-card { height: 100%; align-self: stretch; }
 .audit-grid { max-width: 1320px; }
 .info-card,
 .path-node,
