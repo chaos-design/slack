@@ -1,7 +1,6 @@
 import {
   ArrowRight,
   BookOpen,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   FolderTree,
@@ -70,7 +69,7 @@ function ResourceCarousel({ resources }: { resources: ResourceItem[] }) {
       aria-label="资料库轮播"
       aria-roledescription="carousel"
       className={cn(
-        "resource-carousel flex min-h-[70vh] flex-col justify-center gap-8",
+        "resource-carousel flex min-h-[60vh] flex-col justify-center gap-8",
         inView && "is-visible",
       )}
     >
@@ -174,7 +173,7 @@ export function HomePage() {
   const resources = getResources();
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-6">
       {/* ===== Hero ===== */}
       <header className="flex flex-col gap-7">
         <div className="reveal" style={{ animationDelay: "0ms" }}>
@@ -228,15 +227,6 @@ export function HomePage() {
               <span className="text-sm text-muted-foreground">{text}</span>
             </div>
           ))}
-        </div>
-        <div className="flex justify-center">
-          <span
-            role="img"
-            aria-label="向下滚动，查看资料库轮播"
-            className="scroll-bounce inline-flex"
-          >
-            <ChevronDown className="h-9 w-9 text-vermillion" aria-hidden />
-          </span>
         </div>
       </section>
 

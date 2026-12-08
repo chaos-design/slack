@@ -42,11 +42,11 @@ describe("<App /> routing", () => {
     expect(screen.getByText(/01 \//)).toBeInTheDocument();
   });
 
-  it("shows a bouncing scroll cue below the home features", () => {
+  it("does not apply snap scrolling or scroll cues on the home page", () => {
     renderAt("/");
 
-    expect(screen.getByRole("img", { name: /向下滚动/ })).toBeInTheDocument();
     expect(document.documentElement.classList.contains("snap-screens")).toBe(false);
+    expect(screen.queryByRole("img", { name: /向下滚动/ })).not.toBeInTheDocument();
   });
 
   it("renders the about page at /about", () => {

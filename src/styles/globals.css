@@ -363,22 +363,6 @@
   height: 100%;
 }
 
-/* Bouncing scroll-down cue */
-@keyframes scroll-bounce {
-  0%,
-  100% {
-    transform: translateY(0);
-    opacity: 1;
-  }
-  50% {
-    transform: translateY(12px);
-    opacity: 0.35;
-  }
-}
-.scroll-bounce {
-  animation: scroll-bounce 1.5s ease-in-out infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .reveal,
   .caret,
@@ -397,8 +381,5 @@
   }
   .carousel-track {
     transition: none;
-  }
-  .scroll-bounce {
-    animation: none;
   }
 }
