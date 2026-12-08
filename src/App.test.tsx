@@ -53,6 +53,17 @@ describe("<App /> routing", () => {
     expect(screen.getByText(/返回首页/)).toBeInTheDocument();
   });
 
+  it("opens the learn page on the topmost study by default", () => {
+    renderAt("/learn");
+
+    const topStudy = screen.getByTitle("Agent Harness 可视化指南") as HTMLIFrameElement;
+    expect(topStudy).toBeInTheDocument();
+    expect(topStudy.getAttribute("src")).toContain("a-visual-guide-to-agent-harnesses");
+    expect(document.querySelector("nav a[aria-current='page']")).toHaveTextContent(
+      "Agent Harness 可视化指南",
+    );
+  });
+
   it("opens and closes learn search with Escape", () => {
     renderAt("/learn/01");
 
