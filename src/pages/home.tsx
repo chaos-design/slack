@@ -83,7 +83,7 @@ function ResourceCarousel({ resources }: { resources: ResourceItem[] }) {
       aria-label="资料库轮播"
       aria-roledescription="carousel"
       className={cn(
-        "resource-carousel flex min-h-[60vh] flex-col justify-center gap-8",
+        "resource-carousel flex min-h-[50vh] flex-col justify-center gap-4",
         inView && "is-visible",
       )}
     >
