@@ -363,14 +363,6 @@
   height: 100%;
 }
 
-/* Home page: one-section-per-screen scrolling (toggled on <html> by HomePage) */
-html.snap-screens {
-  scroll-snap-type: y mandatory;
-}
-.home-screen {
-  scroll-snap-align: start;
-}
-
 /* Bouncing scroll-down cue */
 @keyframes scroll-bounce {
   0%,

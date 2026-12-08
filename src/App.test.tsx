@@ -42,16 +42,10 @@ describe("<App /> routing", () => {
     expect(screen.getByText(/01 \//)).toBeInTheDocument();
   });
 
-  it("snaps the home page to full screens and shows a bouncing scroll cue", () => {
+  it("shows a bouncing scroll cue below the home features", () => {
     renderAt("/");
 
-    expect(document.documentElement.classList.contains("snap-screens")).toBe(true);
     expect(screen.getByRole("img", { name: /向下滚动/ })).toBeInTheDocument();
-  });
-
-  it("does not apply home snap scrolling on other routes", () => {
-    renderAt("/about");
-
     expect(document.documentElement.classList.contains("snap-screens")).toBe(false);
   });
 
