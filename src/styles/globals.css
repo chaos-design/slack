@@ -363,7 +363,8 @@
   height: 100%;
 }
 
-/* Carousel auto-advance timer progress */
+/* Carousel auto-advance timer: the active dot widens and fills over the
+   interval; filling completes exactly when the deck advances. */
 @keyframes carousel-progress {
   from {
     transform: scaleX(0);
@@ -372,22 +373,14 @@
     transform: scaleX(1);
   }
 }
-.carousel-progress {
-  height: 4px;
-  overflow: hidden;
-  border-radius: 9999px;
-  background: hsl(var(--border));
-}
-.carousel-progress-bar {
-  display: block;
-  height: 100%;
-  width: 100%;
-  border-radius: 9999px;
+.carousel-dot-fill {
+  position: absolute;
+  inset: 0;
   background: hsl(var(--vermillion));
   transform-origin: left center;
   animation: carousel-progress linear forwards;
 }
-.carousel-progress-bar.is-paused {
+.carousel-dot-fill.is-paused {
   animation-play-state: paused;
 }
 
@@ -410,7 +403,7 @@
   .carousel-track {
     transition: none;
   }
-  .carousel-progress-bar {
+  .carousel-dot-fill {
     animation: none;
     transform: scaleX(1);
   }

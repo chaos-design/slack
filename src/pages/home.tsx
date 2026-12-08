@@ -44,7 +44,9 @@ function ResourceCard({ item }: { item: ResourceItem }) {
         <span className="font-display text-2xl font-black text-vermillion">{item.id}</span>
         <span className="font-display text-xl font-bold text-ink">{item.meta.name}</span>
       </div>
-      <p className="text-sm leading-relaxed text-muted-foreground">{item.meta.description}</p>
+      <p className="line-clamp-4 text-sm leading-relaxed text-muted-foreground">
+        {item.meta.description}
+      </p>
       <div className="mt-auto flex flex-wrap gap-1.5 pt-2">
         {item.meta.tags?.map((tag) => (
           <span
@@ -138,36 +140,32 @@ function ResourceCarousel({ resources }: { resources: ResourceItem[] }) {
         </div>
       </div>
 
-      <div
-        className="carousel-progress"
-        role="progressbar"
-        aria-label="轮播定时翻页进度"
-        aria-valuemin={0}
-        aria-valuemax={pages.length}
-        aria-valuenow={carousel.index + 1}
-      >
-        <span
-          key={`${carousel.index}:${hovered}`}
-          className={cn("carousel-progress-bar", hovered && "is-paused")}
-          style={{ animationDuration: "5000ms" }}
-        />
-      </div>
-
       <div className="flex items-center justify-between">
-        <div className="flex gap-2">
-          {pages.map((page, position) => (
-            <button
-              key={page[0]?.id ?? position}
-              type="button"
-              aria-label={`查看第 ${position + 1} 组资料`}
-              aria-current={position === carousel.index}
-              onClick={() => carousel.goTo(position)}
-              className={cn(
-                "size-2 rounded-[1px] border border-ink transition-colors",
-                position === carousel.index ? "bg-ink" : "bg-transparent hover:bg-ink/40",
-              )}
-            />
-          ))}
+        <div className="flex items-center gap-2">
+          {pages.map((page, position) => {
+            const isActive = position === carousel.index;
+            return (
+              <button
+                key={page[0]?.id ?? position}
+                type="button"
+                aria-label={`查看第 ${position + 1} 组资料`}
+                aria-current={isActive}
+                onClick={() => carousel.goTo(position)}
+                className={cn(
+                  "carousel-dot relative overflow-hidden rounded-[1px] border border-ink transition-all",
+                  isActive ? "h-2 w-6 bg-transparent" : "h-2 w-2 bg-transparent hover:bg-ink/40",
+                )}
+              >
+                {isActive && (
+                  <span
+                    key={`${carousel.index}:${hovered}`}
+                    className={cn("carousel-dot-fill", hovered && "is-paused")}
+                    style={{ animationDuration: "5000ms" }}
+                  />
+                )}
+              </button>
+            );
+          })}
         </div>
         <div className="flex gap-2">
           <button
