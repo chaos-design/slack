@@ -42,6 +42,19 @@ describe("<App /> routing", () => {
     expect(screen.getByText(/01 \//)).toBeInTheDocument();
   });
 
+  it("snaps the home page to full screens and shows a bouncing scroll cue", () => {
+    renderAt("/");
+
+    expect(document.documentElement.classList.contains("snap-screens")).toBe(true);
+    expect(screen.getByRole("img", { name: /向下滚动/ })).toBeInTheDocument();
+  });
+
+  it("does not apply home snap scrolling on other routes", () => {
+    renderAt("/about");
+
+    expect(document.documentElement.classList.contains("snap-screens")).toBe(false);
+  });
+
   it("renders the about page at /about", () => {
     renderAt("/about");
     expect(screen.getByText(/关于本项目/)).toBeInTheDocument();

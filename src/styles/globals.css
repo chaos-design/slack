@@ -348,15 +348,43 @@
   transform: none;
 }
 .carousel-viewport {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow: hidden;
 }
 .carousel-track {
   display: flex;
+  height: 100%;
   transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: transform;
 }
 .carousel-page {
   flex: 0 0 100%;
+  height: 100%;
+}
+
+/* Home page: one-section-per-screen scrolling (toggled on <html> by HomePage) */
+html.snap-screens {
+  scroll-snap-type: y mandatory;
+}
+.home-screen {
+  scroll-snap-align: start;
+}
+
+/* Bouncing scroll-down cue */
+@keyframes scroll-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(12px);
+    opacity: 0.35;
+  }
+}
+.scroll-bounce {
+  animation: scroll-bounce 1.5s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -377,5 +405,8 @@
   }
   .carousel-track {
     transition: none;
+  }
+  .scroll-bounce {
+    animation: none;
   }
 }

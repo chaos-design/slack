@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   BookOpen,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   FolderTree,
@@ -8,6 +9,7 @@ import {
   Presentation,
   Sparkles,
 } from "lucide-react";
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 
 import { GradientBadge } from "../components/gradient-badge";
@@ -69,7 +71,7 @@ function ResourceCarousel({ resources }: { resources: ResourceItem[] }) {
       aria-label="资料库轮播"
       aria-roledescription="carousel"
       className={cn(
-        "resource-carousel flex min-h-[70vh] flex-col justify-center gap-8",
+        "resource-carousel home-screen flex min-h-screen snap-start flex-col justify-center gap-8",
         inView && "is-visible",
       )}
     >
@@ -98,7 +100,7 @@ function ResourceCarousel({ resources }: { resources: ResourceItem[] }) {
               <div key={page[0]?.id ?? pageIndex} aria-hidden={!isActive} className="carousel-page">
                 <div
                   className={cn(
-                    "grid gap-4",
+                    "grid h-full gap-4",
                     page.length === 3 && "sm:grid-cols-3",
                     page.length === 2 && "mx-auto sm:max-w-3xl sm:grid-cols-2",
                     page.length === 1 && "mx-auto sm:max-w-xl",
@@ -172,10 +174,19 @@ function ResourceCarousel({ resources }: { resources: ResourceItem[] }) {
 export function HomePage() {
   const resources = getResources();
 
+  // 首页按整屏滚动（scroll snap）：挂载时给 <html> 加 snap-screens，离开时移除。
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add("snap-screens");
+    return () => {
+      root.classList.remove("snap-screens");
+    };
+  }, []);
+
   return (
     <div className="flex flex-col gap-20">
       {/* ===== Hero ===== */}
-      <header className="flex flex-col gap-7">
+      <header className="home-screen flex min-h-screen flex-col justify-center gap-7">
         <div className="reveal" style={{ animationDelay: "0ms" }}>
           <GradientBadge>
             <Sparkles className="h-3.5 w-3.5" />
@@ -217,16 +228,30 @@ export function HomePage() {
       </header>
 
       {/* ===== 功能介绍 ===== */}
-      <section className="reveal flex flex-col gap-8" style={{ animationDelay: "280ms" }}>
-        <span className="eyebrow">核心功能</span>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {FEATURES.map(({ icon: Icon, title, text }) => (
-            <div key={title} className="soft-card flex flex-col gap-3 p-6">
-              <Icon className="h-6 w-6 text-vermillion" />
-              <span className="font-display text-lg font-bold text-ink">{title}</span>
-              <span className="text-sm text-muted-foreground">{text}</span>
-            </div>
-          ))}
+      <section
+        className="home-screen reveal flex min-h-screen flex-col gap-8"
+        style={{ animationDelay: "280ms" }}
+      >
+        <div className="my-auto flex flex-col gap-8">
+          <span className="eyebrow">核心功能</span>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {FEATURES.map(({ icon: Icon, title, text }) => (
+              <div key={title} className="soft-card flex flex-col gap-3 p-6">
+                <Icon className="h-6 w-6 text-vermillion" />
+                <span className="font-display text-lg font-bold text-ink">{title}</span>
+                <span className="text-sm text-muted-foreground">{text}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="flex justify-center pb-2">
+          <span
+            role="img"
+            aria-label="向下滚动，查看资料库轮播"
+            className="scroll-bounce inline-flex"
+          >
+            <ChevronDown className="h-9 w-9 text-vermillion" aria-hidden />
+          </span>
         </div>
       </section>
 
