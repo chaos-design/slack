@@ -65,6 +65,10 @@ export function useCarousel({
 
   useEffect(() => {
     if (!enabled || count <= 1 || paused || intervalMs <= 0) return;
+    // A persistent interval advances the deck every `intervalMs`. The
+    // functional update always steps from the current index, so manual
+    // navigation never desynchronizes the rotation; the CSS progress bar is
+    // keyed to the index and restarts in step with each auto-advance.
     const timer = window.setInterval(() => {
       setIndex((current) => (current + 1) % count);
     }, intervalMs);

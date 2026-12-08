@@ -8,6 +8,7 @@ import {
   Presentation,
   Sparkles,
 } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { GradientBadge } from "../components/gradient-badge";
@@ -62,6 +63,17 @@ function ResourceCarousel({ resources }: { resources: ResourceItem[] }) {
   const { ref, inView } = useInView<HTMLElement>({ threshold: 0.2 });
   const pages = chunk(resources, 3);
   const carousel = useCarousel({ count: pages.length, intervalMs: 5000, enabled: inView });
+  const [hovered, setHovered] = useState(false);
+
+  const handleEnter = () => {
+    setHovered(true);
+    carousel.pause();
+  };
+
+  const handleLeave = () => {
+    setHovered(false);
+    carousel.resume();
+  };
 
   return (
     <section
@@ -83,11 +95,7 @@ function ResourceCarousel({ resources }: { resources: ResourceItem[] }) {
         </span>
       </div>
 
-      <div
-        className="carousel-viewport"
-        onPointerEnter={carousel.pause}
-        onPointerLeave={carousel.resume}
-      >
+      <div className="carousel-viewport" onPointerEnter={handleEnter} onPointerLeave={handleLeave}>
         <div
           className="carousel-track"
           style={{ transform: `translateX(-${carousel.index * 100}%)` }}
@@ -109,7 +117,7 @@ function ResourceCarousel({ resources }: { resources: ResourceItem[] }) {
                       <Link
                         key={item.id}
                         to={`/learn/${item.id}`}
-                        className="index-card flex h-full flex-col gap-3 p-6"
+                        className="index-card flex h-[360px] flex-col gap-3 p-6"
                       >
                         <ResourceCard item={item} />
                       </Link>
@@ -117,7 +125,7 @@ function ResourceCarousel({ resources }: { resources: ResourceItem[] }) {
                       <div
                         key={item.id}
                         aria-disabled="true"
-                        className="index-card flex h-full cursor-not-allowed flex-col gap-3 p-6 opacity-75"
+                        className="index-card flex h-[360px] cursor-not-allowed flex-col gap-3 p-6 opacity-75"
                       >
                         <ResourceCard item={item} />
                       </div>
@@ -128,6 +136,21 @@ function ResourceCarousel({ resources }: { resources: ResourceItem[] }) {
             );
           })}
         </div>
+      </div>
+
+      <div
+        className="carousel-progress"
+        role="progressbar"
+        aria-label="轮播定时翻页进度"
+        aria-valuemin={0}
+        aria-valuemax={pages.length}
+        aria-valuenow={carousel.index + 1}
+      >
+        <span
+          key={`${carousel.index}:${hovered}`}
+          className={cn("carousel-progress-bar", hovered && "is-paused")}
+          style={{ animationDuration: "5000ms" }}
+        />
       </div>
 
       <div className="flex items-center justify-between">

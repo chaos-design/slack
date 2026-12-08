@@ -96,6 +96,19 @@ describe("useCarousel", () => {
     expect(result.current.index).toBe(1);
   });
 
+  it("restarts the interval after every page change", () => {
+    const { result } = renderHook(() => useCarousel({ count: 4, intervalMs: 1000 }));
+
+    act(() => result.current.next());
+    expect(result.current.index).toBe(1);
+
+    // One full interval after the manual move → advance from the new page.
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(result.current.index).toBe(2);
+  });
+
   it("pauses transiently and resumes auto-advance", () => {
     const { result } = renderHook(() => useCarousel({ count: 4, intervalMs: 1000 }));
 
