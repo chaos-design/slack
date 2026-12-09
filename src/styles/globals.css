@@ -348,22 +348,19 @@
   transform: none;
 }
 .carousel-viewport {
-  flex: 1 1 auto;
-  min-height: 0;
   overflow: hidden;
-  /* Leave room so the index-card offset shadows (bottom-right) are not
-     clipped by the viewport. */
-  padding: 0 16px 16px 0;
 }
 .carousel-track {
   display: flex;
-  height: 100%;
   transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: transform;
 }
 .carousel-page {
   flex: 0 0 100%;
-  height: 100%;
+  /* Shadow room lives inside each page (right/bottom) so the card row's
+     offset ink shadows stay visible while the next page is clipped flush
+     at the viewport's right edge. */
+  padding: 0 16px 16px 0;
 }
 
 /* Carousel auto-advance timer: the active dot widens and fills over the
