@@ -38,6 +38,10 @@ const FEATURES = [
 ];
 
 function ResourceCard({ item }: { item: ResourceItem }) {
+  const tags = item.meta.tags ?? [];
+  const visibleTags = tags.slice(0, 4);
+  const hiddenCount = tags.length - visibleTags.length;
+
   return (
     <>
       <div className="flex items-baseline gap-2">
@@ -47,15 +51,20 @@ function ResourceCard({ item }: { item: ResourceItem }) {
       <p className="line-clamp-5 text-sm leading-relaxed text-muted-foreground">
         {item.meta.description}
       </p>
-      <div className="mt-auto flex max-w-full flex-nowrap gap-1.5 overflow-hidden pt-2">
-        {item.meta.tags?.slice(0, 4).map((tag) => (
+      <div className="mt-auto flex max-h-[46px] flex-wrap gap-1.5 overflow-hidden pt-2">
+        {visibleTags.map((tag) => (
           <span
             key={tag}
-            className="rounded-full border border-border px-2.5 py-0.5 font-mono-tech text-[10px] text-muted-foreground"
+            className="shrink-0 rounded-full border border-border px-2.5 py-0.5 font-mono-tech text-[10px] text-muted-foreground"
           >
             {tag}
           </span>
         ))}
+        {hiddenCount > 0 && (
+          <span className="shrink-0 rounded-full border border-border px-2.5 py-0.5 font-mono-tech text-[10px] text-muted-foreground">
+            +{hiddenCount}
+          </span>
+        )}
       </div>
     </>
   );
