@@ -31,15 +31,16 @@ describe("<App /> routing", () => {
     renderAt("/");
 
     // 18 resources grouped three per carousel node → 6 nodes; the newest
-    // resource leads the first node.
+    // resource leads the first node. The active dot carries aria-current.
     expect(screen.getByRole("link", { name: /Agent Harness 可视化指南/ })).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /查看第 .* 组资料/ })).toHaveLength(6);
 
-    expect(screen.getByText(/01 \//)).toBeInTheDocument();
+    const secondDot = screen.getByRole("button", { name: "查看第 2 组资料" });
+    expect(secondDot).toHaveAttribute("aria-current", "false");
     fireEvent.click(screen.getByRole("button", { name: "下一页" }));
-    expect(screen.getByText(/02 \//)).toBeInTheDocument();
+    expect(secondDot).toHaveAttribute("aria-current", "true");
     fireEvent.click(screen.getByRole("button", { name: "上一页" }));
-    expect(screen.getByText(/01 \//)).toBeInTheDocument();
+    expect(secondDot).toHaveAttribute("aria-current", "false");
   });
 
   it("does not apply snap scrolling or scroll cues on the home page", () => {

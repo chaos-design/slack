@@ -44,14 +44,15 @@ function ResourceCard({ item }: { item: ResourceItem }) {
 
   return (
     <>
-      <div className="flex items-baseline gap-2">
-        <span className="font-display text-2xl font-black text-vermillion">{item.id}</span>
-        <span className="font-display text-xl font-bold text-ink">{item.meta.name}</span>
-      </div>
+      {/* 序号独立一行，弱化展示；重点留给下方标题、描述与标签 */}
+      <span className="font-mono-tech text-[11px] font-medium tracking-[0.2em] text-vermillion">
+        {String(item.id).padStart(2, "0")}
+      </span>
+      <span className="font-display text-xl font-bold text-ink">{item.meta.name}</span>
       <p className="line-clamp-5 text-sm leading-relaxed text-muted-foreground">
         {item.meta.description}
       </p>
-      <div className="mt-auto flex max-h-[46px] flex-wrap gap-1.5 overflow-hidden pt-2">
+      <div className="mt-auto flex flex-wrap gap-1.5 pt-2">
         {visibleTags.map((tag) => (
           <span
             key={tag}
@@ -101,9 +102,6 @@ function ResourceCarousel({ resources }: { resources: ResourceItem[] }) {
           <Layers className="h-5 w-5 text-vermillion" />
           <h2 className="font-display text-3xl font-bold text-ink">资料库</h2>
         </div>
-        <span className="font-mono-tech text-xs text-muted-foreground">
-          {String(carousel.index + 1).padStart(2, "0")} / {String(pages.length).padStart(2, "0")}
-        </span>
       </div>
 
       <div className="carousel-viewport" onPointerEnter={handleEnter} onPointerLeave={handleLeave}>
@@ -161,8 +159,8 @@ function ResourceCarousel({ resources }: { resources: ResourceItem[] }) {
                 aria-current={isActive}
                 onClick={() => carousel.goTo(position)}
                 className={cn(
-                  "carousel-dot relative h-2 w-2 overflow-hidden rounded-[1px] border border-ink bg-transparent transition-colors",
-                  !isActive && "hover:bg-ink/40",
+                  "carousel-dot relative h-2 overflow-hidden rounded-[1px] border border-ink bg-transparent transition-all",
+                  isActive ? "w-8" : "w-2 hover:bg-ink/40",
                 )}
               >
                 {isActive && (
