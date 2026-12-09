@@ -123,6 +123,8 @@ export function LearnPage() {
   const [keyword, setKeyword] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  // 精读 iframe 尚未完成加载时的覆盖层状态；切换资源时重置
+  const [studyLoading, setStudyLoading] = useState(true);
   const results = useMemo(() => searchResources(keyword), [keyword]);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const sidebarScrollRef = useRef<HTMLElement>(null);
@@ -162,6 +164,12 @@ export function LearnPage() {
       sessionStorage.removeItem(learnSidebarScrollKey);
     });
   }, [sidebarOpen]);
+
+  // 切换资源后重新等待新 iframe 加载完成（active?.id 是重跑触发器而非输入）
+  // biome-ignore lint/correctness/useExhaustiveDependencies: intentional restart trigger
+  useEffect(() => {
+    setStudyLoading(true);
+  }, [active?.id]);
 
   useEffect(() => {
     if (!sidebarOpen || !active?.id) return;
@@ -373,14 +381,34 @@ export function LearnPage() {
       <div className="flex min-w-0 flex-1 flex-col">
         {active ? (
           active.studyUrl ? (
-            <iframe
-              ref={studyIframeRef}
-              key={active.id}
-              title={active.meta.name}
-              src={active.studyUrl}
-              className="min-h-0 w-full flex-1 border-0"
-              onLoad={restoreStudyScroll}
-            />
+            <div className="relative flex min-h-0 flex-1 flex-col">
+              <iframe
+                ref={studyIframeRef}
+                key={active.id}
+                title={active.meta.name}
+                src={active.studyUrl}
+                className="min-h-0 w-full flex-1 border-0"
+                onLoad={() => {
+                  setStudyLoading(false);
+                  restoreStudyScroll();
+                }}
+              />
+              {studyLoading && (
+                <div
+                  aria-live="polite"
+                  className="absolute inset-0 z-10 flex items-center justify-center bg-paper/85 backdrop-blur-sm"
+                >
+                  <div className="index-card flex items-center gap-3 px-5 py-3">
+                    <span className="caret font-mono-tech text-xs font-medium uppercase tracking-[0.2em] text-vermillion">
+                      加载中
+                    </span>
+                    <span className="font-display text-sm font-bold text-ink">
+                      {active.meta.name}
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
           ) : (
             <div className="flex flex-1 items-center justify-center text-muted-foreground">
               暂无精读文档

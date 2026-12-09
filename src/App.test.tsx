@@ -72,6 +72,16 @@ describe("<App /> routing", () => {
     );
   });
 
+  it("shows a loading state until the learn study iframe has loaded", () => {
+    renderAt("/learn/01");
+
+    const iframe = screen.getByTitle("构建高效 AI Agent") as HTMLIFrameElement;
+    expect(screen.getByText(/加载中/)).toBeInTheDocument();
+
+    fireEvent.load(iframe);
+    expect(screen.queryByText(/加载中/)).not.toBeInTheDocument();
+  });
+
   it("opens and closes learn search with Escape", () => {
     renderAt("/learn/01");
 
