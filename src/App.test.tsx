@@ -92,6 +92,14 @@ describe("<App /> routing", () => {
     expect(screen.queryByRole("dialog", { name: "搜索学习资料" })).not.toBeInTheDocument();
   });
 
+  it("shows a loading state until the slides iframe has loaded", () => {
+    renderAt("/slides/01/building-effective-agents");
+
+    expect(screen.getByRole("status")).toBeInTheDocument();
+    fireEvent.load(screen.getByTitle("Building Effective Agents"));
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
   it("closes the slide page with Escape", () => {
     renderAt("/slides/01/building-effective-agents");
 

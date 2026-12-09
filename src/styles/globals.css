@@ -384,16 +384,16 @@
   animation-play-state: paused;
 }
 
-/* Learn 页精读加载：笔书一横 — 宣纸上留一道淡墨轨迹，一笔焦墨横扫写成
+/* Learn / Slides 页加载：笔书一横 — 留一道淡墨轨迹，一笔焦墨横扫写成
    「一」，墨色渗纸而隐，循环再写。只动 transform / opacity。 */
-.learn-brush {
+.ink-brush {
   position: relative;
   width: 132px;
   height: 48px;
   display: grid;
   place-items: center;
 }
-.learn-brush::before {
+.ink-brush::before {
   content: "";
   position: absolute;
   left: 12px;
@@ -402,7 +402,7 @@
   border-radius: 9999px;
   background: hsl(var(--ink) / 0.1);
 }
-.learn-brush-stroke {
+.ink-brush-stroke {
   position: relative;
   width: 108px;
   height: 5px;
@@ -415,10 +415,10 @@
     transparent 100%
   );
   transform-origin: left center;
-  animation: learn-brush-stroke 1.7s cubic-bezier(0.6, 0.05, 0.35, 1) infinite;
+  animation: ink-brush-stroke 1.7s cubic-bezier(0.6, 0.05, 0.35, 1) infinite;
   will-change: transform, opacity;
 }
-@keyframes learn-brush-stroke {
+@keyframes ink-brush-stroke {
   0% {
     transform: scaleX(0.04);
     opacity: 0;
@@ -468,7 +468,7 @@
     animation: none;
     transform: scaleX(1);
   }
-  .learn-brush-stroke {
+  .ink-brush-stroke {
     animation: none;
     transform: scaleX(1);
     opacity: 0.65;

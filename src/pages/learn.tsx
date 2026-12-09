@@ -400,8 +400,8 @@ export function LearnPage() {
                   aria-label="正在加载精读文档"
                 >
                   {/* 笔书一横：一笔焦墨横扫写成，墨色渗纸而隐，循环再写 */}
-                  <div className="learn-brush">
-                    <span className="learn-brush-stroke" />
+                  <div className="ink-brush">
+                    <span className="ink-brush-stroke" />
                   </div>
                 </div>
               )}
