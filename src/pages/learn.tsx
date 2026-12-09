@@ -399,11 +399,17 @@ export function LearnPage() {
                   role="status"
                   aria-label="正在加载精读文档"
                 >
-                  <div className="learn-loading">
-                    <span className="learn-ink-ring" />
-                    <span className="learn-ink-ring" />
-                    <span className="learn-ink-ring" />
-                    <span className="learn-ink-drop" />
+                  {/* 円相：一笔墨円画到留口，朱砂印章落款，淡出后重画 */}
+                  <div className="relative h-[72px] w-[72px]">
+                    <svg
+                      className="learn-enso h-full w-full"
+                      viewBox="0 0 72 72"
+                      aria-hidden="true"
+                    >
+                      <circle cx="36" cy="36" r="30" className="learn-enso-track" />
+                      <circle cx="36" cy="36" r="30" className="learn-enso-stroke" />
+                    </svg>
+                    <span className="learn-enso-seal" aria-hidden="true" />
                   </div>
                 </div>
               )}
