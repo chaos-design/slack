@@ -96,6 +96,41 @@ describe("useCarousel", () => {
     expect(result.current.index).toBe(1);
   });
 
+  it("resets the auto-advance countdown after a manual move", () => {
+    const { result } = renderHook(() => useCarousel({ count: 4, intervalMs: 5000 }));
+
+    act(() => {
+      vi.advanceTimersByTime(4000);
+    });
+    act(() => result.current.next());
+    expect(result.current.index).toBe(1);
+
+    // Only the remainder of the old interval elapses → no jump.
+    act(() => {
+      vi.advanceTimersByTime(4999);
+    });
+    expect(result.current.index).toBe(1);
+
+    // A full interval after the manual move → advance exactly then.
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(result.current.index).toBe(2);
+  });
+
+  it("exposes a progress key that restarts on manual moves", () => {
+    const { result } = renderHook(() => useCarousel({ count: 3, intervalMs: 5000 }));
+    const first = result.current.progressKey;
+
+    act(() => result.current.next());
+    expect(result.current.progressKey).not.toBe(first);
+
+    const afterNext = result.current.progressKey;
+    act(() => result.current.goTo(1));
+    // goTo the current page still restarts the progress fill.
+    expect(result.current.progressKey).not.toBe(afterNext);
+  });
+
   it("restarts the interval after every page change", () => {
     const { result } = renderHook(() => useCarousel({ count: 4, intervalMs: 1000 }));
 

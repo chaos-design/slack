@@ -165,7 +165,7 @@ function ResourceCarousel({ resources }: { resources: ResourceItem[] }) {
               >
                 {isActive && (
                   <span
-                    key={`${carousel.index}:${hovered}`}
+                    key={`${carousel.progressKey}:${hovered}`}
                     className={cn("carousel-dot-fill", hovered && "is-paused")}
                     style={{ animationDuration: "5000ms" }}
                   />
