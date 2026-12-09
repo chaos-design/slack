@@ -76,10 +76,10 @@ describe("<App /> routing", () => {
     renderAt("/learn/01");
 
     const iframe = screen.getByTitle("构建高效 AI Agent") as HTMLIFrameElement;
-    expect(screen.getByText(/加载中/)).toBeInTheDocument();
+    expect(screen.getByRole("status")).toBeInTheDocument();
 
     fireEvent.load(iframe);
-    expect(screen.queryByText(/加载中/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("opens and closes learn search with Escape", () => {

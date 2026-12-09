@@ -395,17 +395,11 @@ export function LearnPage() {
               />
               {studyLoading && (
                 <div
-                  aria-live="polite"
                   className="absolute inset-0 z-10 flex items-center justify-center bg-paper/85 backdrop-blur-sm"
+                  role="status"
+                  aria-label="正在加载精读文档"
                 >
-                  <div className="index-card flex items-center gap-3 px-5 py-3">
-                    <span className="caret font-mono-tech text-xs font-medium uppercase tracking-[0.2em] text-vermillion">
-                      加载中
-                    </span>
-                    <span className="font-display text-sm font-bold text-ink">
-                      {active.meta.name}
-                    </span>
-                  </div>
+                  <div className="learn-spinner" />
                 </div>
               )}
             </div>

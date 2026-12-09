@@ -384,6 +384,28 @@
   animation-play-state: paused;
 }
 
+/* Learn 页精读加载动画：墨青渐隐光环，匀速旋转 */
+@keyframes learn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.learn-spinner {
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  background: conic-gradient(
+    from 0deg,
+    transparent 15%,
+    hsl(var(--vermillion) / 0.35) 60%,
+    hsl(var(--vermillion)) 100%
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+  animation: learn-spin 0.8s linear infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .reveal,
   .caret,
@@ -406,5 +428,8 @@
   .carousel-dot-fill {
     animation: none;
     transform: scaleX(1);
+  }
+  .learn-spinner {
+    animation: none;
   }
 }
