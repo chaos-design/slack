@@ -152,8 +152,8 @@ function ResourceCarousel({ resources }: { resources: ResourceItem[] }) {
                 aria-current={isActive}
                 onClick={() => carousel.goTo(position)}
                 className={cn(
-                  "carousel-dot relative overflow-hidden rounded-[1px] border border-ink transition-all",
-                  isActive ? "h-2 w-6 bg-transparent" : "h-2 w-2 bg-transparent hover:bg-ink/40",
+                  "carousel-dot relative h-2 w-2 overflow-hidden rounded-[1px] border border-ink bg-transparent transition-colors",
+                  !isActive && "hover:bg-ink/40",
                 )}
               >
                 {isActive && (
