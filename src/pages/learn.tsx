@@ -399,17 +399,9 @@ export function LearnPage() {
                   role="status"
                   aria-label="正在加载精读文档"
                 >
-                  {/* 円相：一笔墨円画到留口，朱砂印章落款，淡出后重画 */}
-                  <div className="relative h-[72px] w-[72px]">
-                    <svg
-                      className="learn-enso h-full w-full"
-                      viewBox="0 0 72 72"
-                      aria-hidden="true"
-                    >
-                      <circle cx="36" cy="36" r="30" className="learn-enso-track" />
-                      <circle cx="36" cy="36" r="30" className="learn-enso-stroke" />
-                    </svg>
-                    <span className="learn-enso-seal" aria-hidden="true" />
+                  {/* 笔书一横：一笔焦墨横扫写成，墨色渗纸而隐，循环再写 */}
+                  <div className="learn-brush">
+                    <span className="learn-brush-stroke" />
                   </div>
                 </div>
               )}
