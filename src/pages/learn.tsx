@@ -395,11 +395,16 @@ export function LearnPage() {
               />
               {studyLoading && (
                 <div
-                  className="absolute inset-0 z-10 flex items-center justify-center bg-paper/85 backdrop-blur-sm"
+                  className="absolute inset-0 z-10 grid place-items-center bg-paper/85 backdrop-blur-sm"
                   role="status"
                   aria-label="正在加载精读文档"
                 >
-                  <div className="learn-spinner" />
+                  <div className="learn-loading">
+                    <span className="learn-ink-ring" />
+                    <span className="learn-ink-ring" />
+                    <span className="learn-ink-ring" />
+                    <span className="learn-ink-drop" />
+                  </div>
                 </div>
               )}
             </div>

@@ -384,26 +384,67 @@
   animation-play-state: paused;
 }
 
-/* Learn 页精读加载动画：墨青渐隐光环，匀速旋转 */
-@keyframes learn-spin {
-  to {
-    transform: rotate(360deg);
+/* Learn 页精读加载：墨滴入纸 — 宣纸硬边小卡片内，一滴焦墨脉动，
+   墨晕层层向外散开再淡去（中间一环用主题强调色）。 */
+.learn-loading {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  background: hsl(var(--card));
+  border: 1.5px solid hsl(var(--ink));
+  border-radius: var(--radius);
+  box-shadow: 4px 4px 0 0 hsl(var(--ink) / 0.14);
+}
+.learn-ink-ring {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid hsl(var(--ink) / 0.5);
+  border-radius: 9999px;
+  opacity: 0;
+  animation: learn-ripple 1.8s cubic-bezier(0.16, 1, 0.3, 0.65) infinite;
+  will-change: transform, opacity;
+}
+.learn-ink-ring:nth-child(2) {
+  border-color: hsl(var(--vermillion) / 0.6);
+  animation-delay: 0.6s;
+}
+.learn-ink-ring:nth-child(3) {
+  animation-delay: 1.2s;
+}
+.learn-ink-drop {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: hsl(var(--ink));
+  animation: learn-drop 1.8s ease-in-out infinite;
+}
+@keyframes learn-ripple {
+  0% {
+    transform: scale(0.12);
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.18;
+  }
+  100% {
+    transform: scale(0.95);
+    opacity: 0;
   }
 }
-.learn-spinner {
-  width: 40px;
-  height: 40px;
-  border-radius: 9999px;
-  background: conic-gradient(
-    from 0deg,
-    transparent 15%,
-    hsl(var(--vermillion) / 0.35) 60%,
-    hsl(var(--vermillion)) 100%
-  );
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
-  animation: learn-spin 0.8s linear infinite;
-  will-change: transform;
+@keyframes learn-drop {
+  0%,
+  100% {
+    transform: scale(0.9);
+  }
+  40% {
+    transform: scale(1.45);
+  }
+  70% {
+    transform: scale(0.9);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -431,5 +472,17 @@
   }
   .learn-spinner {
     animation: none;
+  }
+  .learn-ink-ring,
+  .learn-ink-drop {
+    animation: none;
+  }
+  .learn-ink-ring {
+    inset: 24px;
+    opacity: 0.5;
+  }
+  .learn-ink-ring:nth-child(2),
+  .learn-ink-ring:nth-child(3) {
+    display: none;
   }
 }
