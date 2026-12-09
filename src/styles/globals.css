@@ -384,64 +384,45 @@
   animation-play-state: paused;
 }
 
-/* Learn / Slides 页加载：笔书一横 — 留一道淡墨轨迹，一笔焦墨横扫写成
-   「一」，墨色渗纸而隐，循环再写。只动 transform / opacity。 */
+/* Learn / Slides 页加载：水墨滑动 — 纸卷条内一抹焦墨晕 + 淡墨青，
+   左右缓缓滑动往复（alternate 循环）。只动 transform。 */
 .ink-brush {
   position: relative;
-  width: 132px;
-  height: 48px;
-  display: grid;
-  place-items: center;
+  width: 168px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 9999px;
 }
 .ink-brush::before {
   content: "";
   position: absolute;
-  left: 12px;
-  right: 12px;
+  left: 14px;
+  right: 14px;
+  top: 50%;
   height: 2px;
   border-radius: 9999px;
   background: hsl(var(--ink) / 0.1);
 }
 .ink-brush-stroke {
-  position: relative;
-  width: 108px;
-  height: 5px;
-  border-radius: 9999px;
-  background: linear-gradient(
-    90deg,
-    hsl(var(--ink) / 0.4) 0%,
-    hsl(var(--ink)) 22%,
-    hsl(var(--ink)) 78%,
-    transparent 100%
-  );
-  transform-origin: left center;
-  animation: ink-brush-stroke 1.7s cubic-bezier(0.6, 0.05, 0.35, 1) infinite;
-  will-change: transform, opacity;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 230px;
+  height: 34px;
+  translate: -50% -50%;
+  background:
+    radial-gradient(ellipse 58% 100% at 35% 50%, hsl(var(--ink) / 0.85), transparent 72%),
+    radial-gradient(ellipse 42% 80% at 72% 42%, hsl(var(--vermillion) / 0.3), transparent 70%);
+  filter: blur(5px);
+  animation: ink-brush-slide 2.2s ease-in-out infinite alternate;
+  will-change: transform;
 }
-@keyframes ink-brush-stroke {
-  0% {
-    transform: scaleX(0.04);
-    opacity: 0;
+@keyframes ink-brush-slide {
+  from {
+    transform: translateX(-64px);
   }
-  10% {
-    transform: scaleX(0.04);
-    opacity: 1;
-  }
-  55% {
-    transform: scaleX(1);
-    opacity: 1;
-  }
-  72% {
-    transform: scaleX(1);
-    opacity: 1;
-  }
-  90% {
-    transform: scaleX(1);
-    opacity: 0;
-  }
-  100% {
-    transform: scaleX(0.04);
-    opacity: 0;
+  to {
+    transform: translateX(64px);
   }
 }
 
@@ -470,7 +451,7 @@
   }
   .ink-brush-stroke {
     animation: none;
-    transform: scaleX(1);
-    opacity: 0.65;
+    transform: none;
+    opacity: 0.8;
   }
 }

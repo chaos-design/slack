@@ -399,7 +399,7 @@ export function LearnPage() {
                   role="status"
                   aria-label="正在加载精读文档"
                 >
-                  {/* 笔书一横：一笔焦墨横扫写成，墨色渗纸而隐，循环再写 */}
+                  {/* 水墨滑动：墨晕在纸卷条内左右缓缓往复 */}
                   <div className="ink-brush">
                     <span className="ink-brush-stroke" />
                   </div>

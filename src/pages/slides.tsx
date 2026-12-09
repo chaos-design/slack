@@ -101,7 +101,7 @@ export function SlidesPage() {
           aria-label="正在加载幻灯片"
           className="absolute inset-0 z-[5] grid place-items-center bg-white"
         >
-          {/* 笔书一横：与 learn 页同款墨痕加载动画 */}
+          {/* 水墨滑动：墨晕在纸卷条内左右缓缓往复 */}
           <div className="ink-brush">
             <span className="ink-brush-stroke" />
           </div>
