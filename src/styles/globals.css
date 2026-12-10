@@ -389,8 +389,8 @@
    只动 transform。 */
 .ink-scenery {
   position: relative;
-  width: 192px;
-  height: 72px;
+  width: 200px;
+  height: 84px;
   overflow: hidden;
   border-radius: var(--radius);
   background: hsl(var(--paper) / 0.7);
@@ -444,6 +444,44 @@
   opacity: 0.55;
   animation: ink-birds-hover 6s ease-in-out infinite alternate;
 }
+/* 淡日：左上晕染圆 */
+.ink-sun {
+  fill: hsl(var(--ink) / 0.5);
+  opacity: 0.4;
+  filter: blur(2px);
+  animation: ink-sun-breathe 9s ease-in-out infinite alternate;
+}
+/* 亭子：中峰上一点焦墨，静态定格 */
+.ink-pavilion path {
+  fill: none;
+  stroke: hsl(var(--ink));
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.3;
+}
+/* 落瀑：右岭下两道细墨线，缓流 */
+.ink-falls path {
+  fill: none;
+  stroke: hsl(var(--ink));
+  stroke-width: 0.7;
+  stroke-linecap: round;
+  opacity: 0.28;
+  animation: ink-fall-flow 4s ease-in-out infinite;
+}
+/* 一舟渔翁：水面墨点 */
+.ink-boat {
+  animation: ink-boat-rock 5s ease-in-out infinite alternate;
+}
+.ink-boat path,
+.ink-boat circle {
+  fill: hsl(var(--ink));
+  stroke: none;
+  opacity: 0.5;
+}
+.ink-boat circle {
+  opacity: 0.6;
+}
 /* 朱砂落款 */
 .ink-seal {
   position: absolute;
@@ -487,6 +525,32 @@
     transform: translateY(-2px);
   }
 }
+@keyframes ink-sun-breathe {
+  from {
+    transform: translateY(0);
+    opacity: 0.34;
+  }
+  to {
+    transform: translateY(-2px);
+    opacity: 0.5;
+  }
+}
+@keyframes ink-fall-flow {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(1px);
+  }
+}
+@keyframes ink-boat-rock {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(1px, 0.6px);
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .reveal,
@@ -516,7 +580,10 @@
   .ink-range-near,
   .ink-mist-a,
   .ink-mist-b,
-  .ink-birds path {
+  .ink-birds path,
+  .ink-sun,
+  .ink-falls path,
+  .ink-boat {
     animation: none;
   }
 }
