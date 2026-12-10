@@ -384,71 +384,65 @@
   animation-play-state: paused;
 }
 
-/* Learn / Slides 页加载：水墨晕染 — 宣纸上三处焦墨墨点先后落下，
-   墨色在纸面晕染扩散（错落快慢），墨意渐淡隐去，右下朱砂落款。
-   只动 transform / opacity。 */
-.ink-bleed {
+/* Learn / Slides 页加载：水墨远山（参考图1 气象）— 宣纸浅底，层山薄雾
+   低对比晕染，各层错周期漂移（视差），山影两点远鸟，右下朱砂落款。
+   只动 transform。 */
+.ink-scenery {
   position: relative;
   width: 192px;
   height: 72px;
   overflow: hidden;
   border-radius: var(--radius);
-  background: hsl(var(--card));
-  border: 1.5px solid hsl(var(--ink));
-  box-shadow: 5px 5px 0 0 hsl(var(--ink) / 0.12);
+  background: hsl(var(--paper) / 0.7);
+  border: 1px solid hsl(var(--ink) / 0.18);
+  box-shadow: 4px 4px 0 0 hsl(var(--ink) / 0.08);
 }
-.ink-bleed-blob {
+.ink-scenery-canvas {
   position: absolute;
-  background: hsl(var(--ink));
-  filter: blur(7px);
-  opacity: 0;
-  animation: ink-soak 4.2s ease-in-out infinite;
-  will-change: transform, opacity;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
-/* 三处墨点：形状各自不规则（宣纸渗墨的有机边缘），快慢错开 */
-.ink-bleed-blob-1 {
-  left: 22px;
-  top: 12px;
-  width: 34px;
-  height: 26px;
-  border-radius: 58% 42% 55% 45% / 48% 55% 45% 52%;
+/* 山层：由远及近，墨色渐浓，模糊渐小（大气透视） */
+.ink-range {
+  fill: hsl(var(--ink));
 }
-.ink-bleed-blob-2 {
-  left: 74px;
-  top: 28px;
-  width: 44px;
-  height: 30px;
-  border-radius: 46% 54% 50% 50% / 56% 44% 58% 42%;
-  animation-delay: 1.4s;
+.ink-range-far {
+  opacity: 0.1;
+  filter: blur(4px);
+  animation: ink-drift-a 14s ease-in-out infinite alternate;
 }
-.ink-bleed-blob-3 {
-  left: 132px;
-  top: 10px;
-  width: 30px;
-  height: 24px;
-  border-radius: 52% 48% 44% 56% / 50% 56% 44% 50%;
-  animation-delay: 2.8s;
+.ink-range-mid {
+  opacity: 0.2;
+  filter: blur(2.5px);
+  animation: ink-drift-b 11s ease-in-out infinite alternate;
 }
-@keyframes ink-soak {
-  0% {
-    transform: scale(0.35);
-    opacity: 0;
-  }
-  16% {
-    opacity: 0.5;
-  }
-  55% {
-    transform: scale(1);
-    opacity: 0.4;
-  }
-  82% {
-    transform: scale(1.08);
-    opacity: 0.15;
-  }
-  100% {
-    transform: scale(1.12);
-    opacity: 0;
-  }
+.ink-range-near {
+  opacity: 0.34;
+  filter: blur(1.5px);
+  animation: ink-drift-a 9s ease-in-out 1s infinite alternate;
+}
+/* 雾带：纸色柔光低空横移 */
+.ink-mist rect {
+  fill: hsl(var(--paper));
+  opacity: 0.85;
+  filter: blur(3px);
+}
+.ink-mist-a {
+  animation: ink-mist-move 8s ease-in-out infinite alternate;
+}
+.ink-mist-b {
+  animation: ink-mist-move 12s ease-in-out 2s infinite alternate-reverse;
+}
+/* 远鸟：两点焦墨，悬于山影 */
+.ink-birds path {
+  fill: none;
+  stroke: hsl(var(--ink));
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  opacity: 0.55;
+  animation: ink-birds-hover 6s ease-in-out infinite alternate;
 }
 /* 朱砂落款 */
 .ink-seal {
@@ -460,6 +454,38 @@
   border-radius: 2px;
   background: hsl(2 62% 46%);
   opacity: 0.85;
+}
+@keyframes ink-drift-a {
+  from {
+    transform: translateX(-5px);
+  }
+  to {
+    transform: translateX(5px);
+  }
+}
+@keyframes ink-drift-b {
+  from {
+    transform: translateX(6px);
+  }
+  to {
+    transform: translateX(-6px);
+  }
+}
+@keyframes ink-mist-move {
+  from {
+    transform: translateX(-12px);
+  }
+  to {
+    transform: translateX(12px);
+  }
+}
+@keyframes ink-birds-hover {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-2px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -485,9 +511,12 @@
     animation: none;
     transform: scaleX(1);
   }
-  .ink-bleed-blob {
+  .ink-range-far,
+  .ink-range-mid,
+  .ink-range-near,
+  .ink-mist-a,
+  .ink-mist-b,
+  .ink-birds path {
     animation: none;
-    transform: scale(1);
-    opacity: 0.3;
   }
 }
