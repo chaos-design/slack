@@ -2,6 +2,7 @@ import { ArrowLeft, PanelLeftClose, PanelLeftOpen, Presentation, Search, X } fro
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, useNavigate, useParams } from "react-router-dom";
 
+import { InkLoading } from "../components/ink-loading";
 import {
   getResourceById,
   getResources,
@@ -399,11 +400,8 @@ export function LearnPage() {
                   role="status"
                   aria-label="正在加载精读文档"
                 >
-                  {/* 水墨笔滑动：朱管尖笔左右滑动，笔尖随行带出墨迹 */}
-                  <div className="ink-brush">
-                    <span className="ink-brush-stroke" />
-                    <span className="ink-brush-pen" />
-                  </div>
+                  {/* 水墨山水加载动画 */}
+                  <InkLoading />
                 </div>
               )}
             </div>

@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
+import { InkLoading } from "../components/ink-loading";
 import { getResourceById, getSlide } from "../lib/resources";
 
 export function SlidesPage() {
@@ -101,11 +102,8 @@ export function SlidesPage() {
           aria-label="正在加载幻灯片"
           className="absolute inset-0 z-[5] grid place-items-center bg-white"
         >
-          {/* 水墨笔滑动：与 learn 页同款——朱管尖笔左右滑动，笔尖随行带出墨迹 */}
-          <div className="ink-brush">
-            <span className="ink-brush-stroke" />
-            <span className="ink-brush-pen" />
-          </div>
+          {/* 水墨山水加载动画（与 learn 页共用） */}
+          <InkLoading />
         </div>
       )}
     </div>

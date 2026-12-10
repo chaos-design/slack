@@ -384,105 +384,98 @@
   animation-play-state: paused;
 }
 
-/* Learn / Slides 页加载：水墨笔滑动 — 宣纸条上一支朱管尖笔左右滑动，
-   笔尖随行走带出一道墨迹（去程写墨、回程收墨）。只动 transform。 */
-.ink-brush {
+/* Learn / Slides 页加载：水墨山水 — 宣纸长卷上三层墨山（远淡近浓）微微
+   起伏，雾带在画间漂移，右下朱砂落款。只动 transform / opacity。 */
+.ink-landscape {
   position: relative;
-  width: 176px;
-  height: 64px;
+  width: 192px;
+  height: 72px;
   overflow: hidden;
   border-radius: var(--radius);
   background: hsl(var(--card));
   border: 1.5px solid hsl(var(--ink));
   box-shadow: 5px 5px 0 0 hsl(var(--ink) / 0.12);
 }
-/* 淡墨轨迹 */
-.ink-brush::before {
-  content: "";
+.ink-landscape-mountains {
   position: absolute;
-  left: 20px;
-  right: 20px;
-  top: calc(50% + 11px);
-  height: 2px;
-  border-radius: 9999px;
-  background: hsl(var(--ink) / 0.1);
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
-/* 墨迹：跟随笔尖伸缩（与笔位移严格同步） */
-.ink-brush-stroke {
+.ink-peak-far {
+  fill: hsl(var(--ink) / 0.14);
+  animation: ink-peak-drift 8s ease-in-out infinite alternate;
+}
+.ink-peak-mid {
+  fill: hsl(var(--ink) / 0.32);
+  animation: ink-peak-drift 6s ease-in-out 1s infinite alternate;
+}
+.ink-peak-near {
+  fill: hsl(var(--ink) / 0.6);
+  animation: ink-peak-drift 4.5s ease-in-out 2s infinite alternate;
+}
+/* 雾带：纸色柔光横移，快慢错开，画间留白 */
+.ink-mist {
   position: absolute;
-  left: 20px;
-  top: calc(50% + 11px);
-  width: 136px;
-  height: 5px;
-  margin-top: -1.5px;
+  left: -10%;
+  width: 120%;
+  height: 12px;
   border-radius: 9999px;
-  background: linear-gradient(90deg, hsl(var(--ink) / 0.5), hsl(var(--ink)) 28%);
-  transform-origin: left center;
-  transform: scaleX(0.03);
-  animation: ink-brush-trail 2.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    hsl(var(--paper) / 0.92) 25%,
+    hsl(var(--paper) / 0.92) 75%,
+    transparent
+  );
+  filter: blur(4px);
   will-change: transform;
 }
-/* 笔：朱砂笔帽 + 焦墨尖锋，随墨迹往复滑动 */
-.ink-brush-pen {
-  position: absolute;
-  left: 20px;
-  top: 50%;
-  width: 9px;
-  height: 36px;
-  translate: 0 -50%;
-  animation: ink-brush-pen-move 2.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
-  will-change: transform;
+.ink-mist-1 {
+  top: 34%;
+  opacity: 0.9;
+  animation: ink-mist-drift-a 7s ease-in-out infinite alternate;
 }
-.ink-brush-pen::before {
-  /* 笔帽（朱砂） */
-  content: "";
+.ink-mist-2 {
+  top: 58%;
+  height: 10px;
+  opacity: 0.8;
+  animation: ink-mist-drift-b 10s ease-in-out infinite alternate;
+}
+/* 朱砂落款 */
+.ink-seal {
   position: absolute;
-  top: 0;
-  left: 50%;
-  width: 5px;
-  height: 13px;
-  transform: translateX(-50%);
-  border-radius: 2px 2px 0 0;
+  right: 7px;
+  bottom: 7px;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
   background: hsl(2 62% 46%);
+  opacity: 0.85;
 }
-.ink-brush-pen::after {
-  /* 笔尖（焦墨，收锋） */
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  width: 9px;
-  height: 23px;
-  transform: translateX(-50%);
-  background: hsl(var(--ink));
-  clip-path: polygon(18% 0, 82% 0, 50% 100%);
-}
-@keyframes ink-brush-pen-move {
-  0%,
-  5% {
-    transform: translateX(0);
+@keyframes ink-peak-drift {
+  from {
+    transform: translateY(0);
   }
-  45%,
-  55% {
-    transform: translateX(127px);
-  }
-  95%,
-  100% {
-    transform: translateX(0);
+  to {
+    transform: translateY(-3px);
   }
 }
-@keyframes ink-brush-trail {
-  0%,
-  5% {
-    transform: scaleX(0.03);
+@keyframes ink-mist-drift-a {
+  from {
+    transform: translateX(-14%);
   }
-  45%,
-  55% {
-    transform: scaleX(1);
+  to {
+    transform: translateX(14%);
   }
-  95%,
-  100% {
-    transform: scaleX(0.03);
+}
+@keyframes ink-mist-drift-b {
+  from {
+    transform: translateX(12%);
+  }
+  to {
+    transform: translateX(-16%);
   }
 }
 
@@ -509,12 +502,15 @@
     animation: none;
     transform: scaleX(1);
   }
-  .ink-brush-stroke {
+  .ink-peak-far,
+  .ink-peak-mid,
+  .ink-peak-near,
+  .ink-mist-1,
+  .ink-mist-2 {
     animation: none;
-    transform: scaleX(1);
   }
-  .ink-brush-pen {
-    animation: none;
-    transform: translateX(64px);
+  .ink-mist-1,
+  .ink-mist-2 {
+    transform: none;
   }
 }
