@@ -399,9 +399,10 @@ export function LearnPage() {
                   role="status"
                   aria-label="正在加载精读文档"
                 >
-                  {/* 水墨滑动：墨晕在纸卷条内左右缓缓往复 */}
+                  {/* 水墨笔滑动：朱管尖笔左右滑动，笔尖随行带出墨迹 */}
                   <div className="ink-brush">
                     <span className="ink-brush-stroke" />
+                    <span className="ink-brush-pen" />
                   </div>
                 </div>
               )}

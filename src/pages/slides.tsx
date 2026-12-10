@@ -101,9 +101,10 @@ export function SlidesPage() {
           aria-label="正在加载幻灯片"
           className="absolute inset-0 z-[5] grid place-items-center bg-white"
         >
-          {/* 水墨滑动：墨晕在纸卷条内左右缓缓往复 */}
+          {/* 水墨笔滑动：与 learn 页同款——朱管尖笔左右滑动，笔尖随行带出墨迹 */}
           <div className="ink-brush">
             <span className="ink-brush-stroke" />
+            <span className="ink-brush-pen" />
           </div>
         </div>
       )}
