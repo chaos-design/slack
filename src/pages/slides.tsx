@@ -1,7 +1,8 @@
 import { X } from "lucide-react";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
+import { InkLoading } from "../components/ink-loading";
 import { getResourceById, getSlide } from "../lib/resources";
 
 export function SlidesPage() {
@@ -9,9 +10,17 @@ export function SlidesPage() {
   const navigate = useNavigate();
   const resource = id ? getResourceById(id) : undefined;
   const slide = resource ? getSlide(resource, slug) : undefined;
+  const [slideLoading, setSlideLoading] = useState(true);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const iframeWindowRef = useRef<Window | null>(null);
   const resourceId = resource?.id;
+
+  // 切换资源/幻灯片后重新等待新 iframe 加载完成（slideKey 是重跑触发器而非输入）
+  const slideKey = `${resource?.id ?? ""}:${slide?.slug ?? ""}`;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: intentional restart trigger
+  useEffect(() => {
+    setSlideLoading(true);
+  }, [slideKey]);
 
   const closeSlide = useCallback(() => {
     if (resourceId) {
@@ -44,6 +53,7 @@ export function SlidesPage() {
   }, [closeOnEscape, resourceId]);
 
   const handleSlideLoad = useCallback(() => {
+    setSlideLoading(false);
     const iframeWindow = iframeRef.current?.contentWindow;
     if (!iframeWindow) return;
 
@@ -71,7 +81,7 @@ export function SlidesPage() {
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-white">
+    <div className="fixed inset-0 z-50 bg-paper">
       <Link
         to={`/learn/${resource.id}`}
         aria-label="退出全屏"
@@ -86,6 +96,16 @@ export function SlidesPage() {
         className="h-full w-full border-0"
         onLoad={handleSlideLoad}
       />
+      {slideLoading && (
+        <div
+          role="status"
+          aria-label="正在加载幻灯片"
+          className="absolute inset-0 z-[5] grid place-items-center bg-paper/80 backdrop-blur-sm"
+        >
+          {/* 水墨山水加载动画（与 learn 页共用） */}
+          <InkLoading />
+        </div>
+      )}
     </div>
   );
 }

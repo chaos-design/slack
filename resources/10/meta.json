@@ -1,0 +1,30 @@
+{
+  "id": "10",
+  "source": "https://newsletter.maartengrootendorst.com/p/a-visual-guide-to-agent-harnesses",
+  "sourceType": "url",
+  "studies": [
+    {
+      "title": "A Visual Guide to Agent Harnesses：Agent Harness 可视化指南",
+      "name": "Agent Harness 可视化指南",
+      "description": "Maarten Grootendorst 深入 Pi、OpenCode、Hermes、OpenClaw 四大开源 Agent harness 源码，用 30 多张原创图解讲清同一个 LLM 如何因 harness 不同而变成四个不同的 agent：从 TinyAgent 的 ReAct 核心循环，到 compaction、surgical edit、steering、Code Mode、subagents、personal memory、heartbeat 与 scheduled dreaming。",
+      "tags": [
+        "AI Agent",
+        "Agent 架构",
+        "Harness",
+        "工程实践"
+      ],
+      "path": "a-visual-guide-to-agent-harnesses",
+      "language": "zh-CN",
+      "createdAt": "2026-12-05 15:22:00",
+      "updatedAt": "2026-12-06 20:26:58"
+    }
+  ],
+  "slides": [
+    {
+      "id": "1",
+      "path": "a-visual-guide-to-agent-harnesses",
+      "createdAt": "2026-12-05 15:22:00",
+      "updatedAt": "2026-12-08 16:46:01"
+    }
+  ]
+}
