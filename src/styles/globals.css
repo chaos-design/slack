@@ -389,8 +389,8 @@
    只动 transform。 */
 .ink-scenery {
   position: relative;
-  width: 240px;
-  height: 110px;
+  width: 320px;
+  height: 150px;
   overflow: hidden;
 }
 .ink-scenery-canvas {
@@ -433,9 +433,9 @@
 }
 /* 朱砂残阳：远山之上的暖色圆晕，与背景融为一体，缓呼吸 */
 .ink-sun {
-  fill: hsl(8 62% 52%);
-  opacity: 0.4;
-  filter: blur(4px);
+  fill: hsl(8 58% 54%);
+  opacity: 0.3;
+  filter: blur(6px);
   animation: ink-sun-breathe 9s ease-in-out infinite alternate;
 }
 /* 大雁：中央起笔，飞向远处天际，渐小淡出后循环 */
@@ -493,23 +493,23 @@
 @keyframes ink-goose-fly {
   0% {
     opacity: 0;
-    transform: translate(0, 0) scale(0.5);
+    transform: translate(0, 0) scale(0.55);
   }
-  15% {
+  14% {
     opacity: 0.68;
-    transform: translate(8px, -6px) scale(0.92);
+    transform: translate(10px, -7px) scale(0.96);
   }
-  40% {
-    opacity: 0.6;
-    transform: translate(30px, -18px) scale(0.72);
+  42% {
+    opacity: 0.58;
+    transform: translate(38px, -22px) scale(0.7);
   }
-  75% {
+  78% {
     opacity: 0;
-    transform: translate(52px, -34px) scale(0.38);
+    transform: translate(64px, -40px) scale(0.34);
   }
   100% {
     opacity: 0;
-    transform: translate(52px, -34px) scale(0.38);
+    transform: translate(64px, -40px) scale(0.34);
   }
 }
 
@@ -547,6 +547,6 @@
   }
   .ink-goose {
     opacity: 0.7;
-    transform: translate(20px, -14px) scale(0.8);
+    transform: translate(26px, -18px) scale(0.8);
   }
 }

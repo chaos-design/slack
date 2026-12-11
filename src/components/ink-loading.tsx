@@ -32,8 +32,8 @@ export function InkLoading() {
 
         {/* 大雁：中央，飞向远处天际渐小淡出 */}
         <g className="ink-goose">
-          <path d="M92 46 q14 -13 28 0 q14 -13 28 0" />
-          <path d="M104 54 q8 -7 16 0" />
+          <path d="M84 48 q18 -17 36 0 q18 -17 36 0" />
+          <path d="M98 58 q11 -9 22 0" />
         </g>
 
         {/* 雾带 b：中近低空 */}
