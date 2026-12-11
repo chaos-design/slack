@@ -438,22 +438,18 @@
   filter: blur(6px);
   animation: ink-sun-breathe 9s ease-in-out infinite alternate;
 }
-/* 大雁：中央起笔，飞向远处天际，渐小淡出后循环 */
+/* 大雁：中央起笔，飞向远处天际，近大远小渐隐后循环 */
 .ink-goose {
-  transform-origin: 120px 46px;
+  transform-origin: 124px 44px;
   transform-box: view-box;
-  animation: ink-goose-fly 3.6s ease-in-out infinite;
+  animation: ink-goose-fly 4.4s ease-in-out infinite;
 }
 .ink-goose path {
   fill: none;
   stroke: hsl(var(--ink));
-  stroke-width: 1.4;
+  stroke-width: 1.5;
   stroke-linecap: round;
-  opacity: 0.7;
-}
-.ink-goose path:last-child {
-  stroke-width: 1;
-  opacity: 0.5;
+  opacity: 0.72;
 }
 @keyframes ink-drift-a {
   from {
@@ -489,27 +485,27 @@
     opacity: 0.44;
   }
 }
-/* 大雁：中央起笔 → 平滑飞向远处天际渐小淡出 → 循环重来 */
+/* 大雁：中央起笔（近，大）→ 飞向右上方天际（远，小）渐隐 → 循环重来 */
 @keyframes ink-goose-fly {
   0% {
     opacity: 0;
-    transform: translate(0, 0) scale(0.55);
+    transform: translate(0, 0) scale(1.05);
   }
-  14% {
-    opacity: 0.68;
-    transform: translate(10px, -7px) scale(0.96);
+  16% {
+    opacity: 0.72;
+    transform: translate(6px, -4px) scale(0.9);
   }
-  42% {
-    opacity: 0.58;
-    transform: translate(38px, -22px) scale(0.7);
+  50% {
+    opacity: 0.42;
+    transform: translate(28px, -16px) scale(0.58);
   }
-  78% {
+  82% {
     opacity: 0;
-    transform: translate(64px, -40px) scale(0.34);
+    transform: translate(48px, -30px) scale(0.3);
   }
   100% {
     opacity: 0;
-    transform: translate(64px, -40px) scale(0.34);
+    transform: translate(48px, -30px) scale(0.3);
   }
 }
 
@@ -546,7 +542,7 @@
     animation: none;
   }
   .ink-goose {
-    opacity: 0.7;
-    transform: translate(26px, -18px) scale(0.8);
+    opacity: 0.5;
+    transform: translate(22px, -12px) scale(0.62);
   }
 }
