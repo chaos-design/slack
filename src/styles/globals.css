@@ -392,6 +392,15 @@
   width: 320px;
   height: 150px;
   overflow: hidden;
+  /* 边界融合：左右两侧向页面背景渐变渗没，不留硬边 */
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 12%,
+    #000 88%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(to right, transparent 0%, #000 12%, #000 88%, transparent 100%);
 }
 .ink-scenery-canvas {
   position: absolute;
@@ -496,31 +505,35 @@
     opacity: 0.44;
   }
 }
-/* 飞鸟：中央起笔（近，小，缓拍翅）→ 滑翔飞向远处天际（远，更小）渐隐 → 循环重来 */
+/* 飞鸟：中央缓起 → 匀速连续滑翔飞向远处天际 → 渐小淡没 → 循环重来 */
 @keyframes ink-goose-fly {
   0% {
     opacity: 0;
     transform: translate(0, 0) scale(1);
   }
-  14% {
-    opacity: 0.6;
-    transform: translate(0, 0) scale(0.96);
+  12% {
+    opacity: 0.58;
+    transform: translate(0, 0) scale(0.95);
   }
-  42% {
-    opacity: 0.55;
-    transform: translate(6px, -3px) scale(0.9);
+  32% {
+    opacity: 0.5;
+    transform: translate(14px, -5px) scale(0.84);
   }
-  68% {
-    opacity: 0.3;
-    transform: translate(26px, -10px) scale(0.6);
+  54% {
+    opacity: 0.38;
+    transform: translate(28px, -11px) scale(0.68);
   }
-  86% {
+  74% {
+    opacity: 0.2;
+    transform: translate(40px, -16px) scale(0.5);
+  }
+  90% {
     opacity: 0;
-    transform: translate(44px, -18px) scale(0.38);
+    transform: translate(48px, -19px) scale(0.38);
   }
   100% {
     opacity: 0;
-    transform: translate(44px, -18px) scale(0.38);
+    transform: translate(48px, -19px) scale(0.38);
   }
 }
 /* 双翼一挥：左右翼绕躯干点完全镜像、同频同相，缓而从容（神韵所在） */
@@ -577,6 +590,6 @@
   }
   .ink-goose {
     opacity: 0.35;
-    transform: translate(28px, -11px) scale(0.55);
+    transform: translate(28px, -11px) scale(0.6);
   }
 }
