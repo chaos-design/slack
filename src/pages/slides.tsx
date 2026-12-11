@@ -81,7 +81,7 @@ export function SlidesPage() {
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-white">
+    <div className="fixed inset-0 z-50 bg-paper">
       <Link
         to={`/learn/${resource.id}`}
         aria-label="退出全屏"
@@ -100,7 +100,7 @@ export function SlidesPage() {
         <div
           role="status"
           aria-label="正在加载幻灯片"
-          className="absolute inset-0 z-[5] grid place-items-center bg-white"
+          className="absolute inset-0 z-[5] grid place-items-center bg-paper/80 backdrop-blur-sm"
         >
           {/* 水墨山水加载动画（与 learn 页共用） */}
           <InkLoading />
