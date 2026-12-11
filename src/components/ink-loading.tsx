@@ -30,9 +30,10 @@ export function InkLoading() {
           <path d="M0 76 C 18 70, 36 80, 56 72 C 74 64, 96 74, 116 66 C 138 58, 160 78, 182 70 C 202 62, 224 74, 240 70 L 240 110 L 0 110 Z" />
         </g>
 
-        {/* 飞鸟：中央起笔，双翼连成一笔（远处飞鸟），滑翔飞向远处天际渐隐 */}
+        {/* 飞鸟：中央起笔，双翼挥动，滑翔飞向远处天际近大远小渐隐 */}
         <g className="ink-goose">
-          <path d="M92 46 Q103 38 114 43 Q125 38 136 46" />
+          <path className="ink-wing ink-wing-l" d="M92 46 Q103 38 114 43" />
+          <path className="ink-wing ink-wing-r" d="M114 43 Q125 38 136 46" />
         </g>
 
         {/* 雾带 b：中近低空 */}
