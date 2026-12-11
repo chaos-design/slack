@@ -440,21 +440,21 @@
 }
 /* 大雁：中央起笔，飞向远处天际，近大远小渐隐后循环 */
 .ink-goose {
-  transform-origin: 114px 41px;
+  transform-origin: 114px 42px;
   transform-box: view-box;
-  animation: ink-goose-fly 4.6s ease-in-out infinite;
+  animation: ink-goose-fly 5.2s ease-in-out infinite;
 }
 .ink-goose path {
   fill: none;
   stroke: hsl(var(--ink));
-  stroke-width: 1.7;
+  stroke-width: 1.3;
   stroke-linecap: round;
-  opacity: 0.8;
+  opacity: 0.6;
 }
 /* 双翼绕躯干点反相挥动（拍翅） */
 .ink-wing {
   transform-box: view-box;
-  transform-origin: 114px 41px;
+  transform-origin: 114px 42px;
 }
 .ink-wing-l {
   animation: ink-wing-beat-l 1.1s ease-in-out infinite alternate;
@@ -496,52 +496,48 @@
     opacity: 0.44;
   }
 }
-/* 飞鸟：中央起笔（近，大，停驻拍翅）→ 加速冲出飞向远处天际（远，小）渐隐 → 循环重来 */
+/* 飞鸟：中央起笔（近，小，缓拍翅）→ 滑翔飞向远处天际（远，更小）渐隐 → 循环重来 */
 @keyframes ink-goose-fly {
   0% {
     opacity: 0;
-    transform: translate(0, 0) scale(1.35);
+    transform: translate(0, 0) scale(1);
   }
-  12% {
-    opacity: 0.84;
-    transform: translate(0, 0) scale(1.22);
+  14% {
+    opacity: 0.6;
+    transform: translate(0, 0) scale(0.96);
   }
-  40% {
-    opacity: 0.8;
-    transform: translate(6px, -4px) scale(1.1);
+  42% {
+    opacity: 0.55;
+    transform: translate(6px, -3px) scale(0.9);
   }
-  58% {
-    opacity: 0.52;
-    transform: translate(40px, -10px) scale(0.7);
+  68% {
+    opacity: 0.3;
+    transform: translate(26px, -10px) scale(0.6);
   }
-  80% {
-    opacity: 0.14;
-    transform: translate(76px, -24px) scale(0.36);
-  }
-  92% {
+  86% {
     opacity: 0;
-    transform: translate(92px, -32px) scale(0.24);
+    transform: translate(44px, -18px) scale(0.38);
   }
   100% {
     opacity: 0;
-    transform: translate(92px, -32px) scale(0.24);
+    transform: translate(44px, -18px) scale(0.38);
   }
 }
-/* 双翼挥动：左右翼绕躯干点完全镜像、同频同相拍动（零中心偏移，水平对称） */
+/* 双翼一挥：左右翼绕躯干点完全镜像、同频同相，缓而从容（神韵所在） */
 @keyframes ink-wing-beat-l {
   from {
-    transform: rotate(18deg);
+    transform: rotate(10deg);
   }
   to {
-    transform: rotate(-18deg);
+    transform: rotate(-10deg);
   }
 }
 @keyframes ink-wing-beat-r {
   from {
-    transform: rotate(-18deg);
+    transform: rotate(-10deg);
   }
   to {
-    transform: rotate(18deg);
+    transform: rotate(10deg);
   }
 }
 
@@ -580,7 +576,7 @@
     animation: none;
   }
   .ink-goose {
-    opacity: 0.4;
-    transform: translate(38px, -10px) scale(0.46);
+    opacity: 0.35;
+    transform: translate(28px, -11px) scale(0.55);
   }
 }
