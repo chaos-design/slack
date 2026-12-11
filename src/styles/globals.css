@@ -440,7 +440,7 @@
 }
 /* 大雁：中央起笔，飞向远处天际，近大远小渐隐后循环 */
 .ink-goose {
-  transform-origin: 114px 45px;
+  transform-origin: 114px 41px;
   transform-box: view-box;
   animation: ink-goose-fly 4.6s ease-in-out infinite;
 }
@@ -454,7 +454,7 @@
 /* 双翼绕躯干点反相挥动（拍翅） */
 .ink-wing {
   transform-box: view-box;
-  transform-origin: 114px 43px;
+  transform-origin: 114px 41px;
 }
 .ink-wing-l {
   animation: ink-wing-beat-l 1.1s ease-in-out infinite alternate;
@@ -500,48 +500,48 @@
 @keyframes ink-goose-fly {
   0% {
     opacity: 0;
-    transform: translate(0, 0) scale(1.2);
+    transform: translate(0, 0) scale(1.35);
   }
   12% {
-    opacity: 0.82;
-    transform: translate(0, 0) scale(1.1);
+    opacity: 0.84;
+    transform: translate(0, 0) scale(1.22);
   }
   40% {
     opacity: 0.8;
-    transform: translate(4px, -3px) scale(1.02);
+    transform: translate(6px, -4px) scale(1.1);
   }
   58% {
     opacity: 0.52;
-    transform: translate(34px, -8px) scale(0.66);
+    transform: translate(40px, -10px) scale(0.7);
   }
   80% {
     opacity: 0.14;
-    transform: translate(64px, -20px) scale(0.34);
+    transform: translate(76px, -24px) scale(0.36);
   }
   92% {
     opacity: 0;
-    transform: translate(78px, -26px) scale(0.22);
+    transform: translate(92px, -32px) scale(0.24);
   }
   100% {
     opacity: 0;
-    transform: translate(78px, -26px) scale(0.22);
+    transform: translate(92px, -32px) scale(0.24);
   }
 }
 /* 双翼挥动：左右翼绕躯干点完全镜像、同频同相拍动（零中心偏移，水平对称） */
 @keyframes ink-wing-beat-l {
   from {
-    transform: rotate(14deg);
+    transform: rotate(18deg);
   }
   to {
-    transform: rotate(-14deg);
+    transform: rotate(-18deg);
   }
 }
 @keyframes ink-wing-beat-r {
   from {
-    transform: rotate(-14deg);
+    transform: rotate(-18deg);
   }
   to {
-    transform: rotate(14deg);
+    transform: rotate(18deg);
   }
 }
 
