@@ -447,9 +447,9 @@
 .ink-goose path {
   fill: none;
   stroke: hsl(var(--ink));
-  stroke-width: 1.4;
+  stroke-width: 1.7;
   stroke-linecap: round;
-  opacity: 0.72;
+  opacity: 0.8;
 }
 /* 双翼绕躯干点反相挥动（拍翅） */
 .ink-wing {
@@ -530,18 +530,18 @@
 /* 双翼挥动：左右翼绕躯干点完全镜像、同频同相拍动（零中心偏移，水平对称） */
 @keyframes ink-wing-beat-l {
   from {
-    transform: rotate(8deg);
+    transform: rotate(14deg);
   }
   to {
-    transform: rotate(-8deg);
+    transform: rotate(-14deg);
   }
 }
 @keyframes ink-wing-beat-r {
   from {
-    transform: rotate(-8deg);
+    transform: rotate(-14deg);
   }
   to {
-    transform: rotate(8deg);
+    transform: rotate(14deg);
   }
 }
 
