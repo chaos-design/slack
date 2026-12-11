@@ -485,27 +485,31 @@
     opacity: 0.44;
   }
 }
-/* 大雁：中央起笔（近，大）→ 飞向右上方天际（远，小）渐隐 → 循环重来 */
+/* 飞鸟：中央起笔（近，大）→ 滑翔飞向远处天际（远，小）渐隐 → 循环重来 */
 @keyframes ink-goose-fly {
   0% {
     opacity: 0;
     transform: translate(0, 0) scale(1.1);
   }
-  15% {
-    opacity: 0.72;
-    transform: translate(5px, -3px) scale(0.92);
+  14% {
+    opacity: 0.74;
+    transform: translate(4px, -5px) scale(0.96);
   }
-  48% {
-    opacity: 0.4;
-    transform: translate(26px, -15px) scale(0.55);
+  40% {
+    opacity: 0.5;
+    transform: translate(18px, 2px) scale(0.68);
   }
-  80% {
+  68% {
+    opacity: 0.2;
+    transform: translate(34px, -8px) scale(0.38);
+  }
+  86% {
     opacity: 0;
-    transform: translate(44px, -28px) scale(0.24);
+    transform: translate(42px, -12px) scale(0.26);
   }
   100% {
     opacity: 0;
-    transform: translate(44px, -28px) scale(0.24);
+    transform: translate(42px, -12px) scale(0.26);
   }
 }
 
@@ -542,7 +546,7 @@
     animation: none;
   }
   .ink-goose {
-    opacity: 0.42;
-    transform: translate(22px, -13px) scale(0.5);
+    opacity: 0.4;
+    transform: translate(24px, -4px) scale(0.5);
   }
 }
