@@ -405,17 +405,17 @@
   fill: hsl(var(--ink));
 }
 .ink-range-far {
-  opacity: 0.14;
+  opacity: 0.1;
   filter: blur(4px);
   animation: ink-drift-a 14s ease-in-out infinite alternate;
 }
 .ink-range-mid {
-  opacity: 0.28;
+  opacity: 0.22;
   filter: blur(2px);
   animation: ink-drift-b 11s ease-in-out infinite alternate;
 }
 .ink-range-near {
-  opacity: 0.55;
+  opacity: 0.42;
   filter: blur(0.5px);
   animation: ink-drift-a 9s ease-in-out 1s infinite alternate;
 }
@@ -431,66 +431,29 @@
 .ink-mist-b {
   animation: ink-mist-move 12s ease-in-out 2s infinite alternate-reverse;
 }
-/* 远鸟：两点焦墨，悬于山影 */
-.ink-birds path {
-  fill: none;
-  stroke: hsl(var(--ink));
-  stroke-width: 1.1;
-  stroke-linecap: round;
-  opacity: 0.62;
-  animation: ink-birds-hover 6s ease-in-out infinite alternate;
-}
-/* 朱砂日轮：悬于天际的暖色圆晕，缓呼吸 */
+/* 朱砂残阳：远山之上的暖色圆晕，与背景融为一体，缓呼吸 */
 .ink-sun {
-  fill: hsl(8 70% 52%);
-  opacity: 0.55;
-  filter: blur(3px);
+  fill: hsl(8 62% 52%);
+  opacity: 0.4;
+  filter: blur(4px);
   animation: ink-sun-breathe 9s ease-in-out infinite alternate;
 }
-/* 亭子：中峰上一点焦墨，静态定格 */
-.ink-pavilion path {
+/* 大雁：中央起笔，飞向远处天际，渐小淡出后循环 */
+.ink-goose {
+  transform-origin: 120px 46px;
+  transform-box: view-box;
+  animation: ink-goose-fly 3.6s ease-in-out infinite;
+}
+.ink-goose path {
   fill: none;
   stroke: hsl(var(--ink));
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+.ink-goose path:last-child {
   stroke-width: 1;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.4;
-}
-/* 落瀑：主峰下两道细墨线，缓流 */
-.ink-falls path {
-  fill: none;
-  stroke: hsl(var(--ink));
-  stroke-width: 0.9;
-  stroke-linecap: round;
-  opacity: 0.4;
-  animation: ink-fall-flow 4s ease-in-out infinite;
-}
-/* 一舟渔翁：水面墨点 */
-.ink-boat {
-  animation: ink-boat-rock 5s ease-in-out infinite alternate;
-}
-.ink-boat path,
-.ink-boat circle {
-  fill: hsl(var(--ink));
-  stroke: none;
-  opacity: 0.62;
-}
-.ink-boat circle {
-  opacity: 0.72;
-}
-/* 朱砂钤印：周期性盖落（盖章→驻留→提笔），国画签名 */
-.ink-seal {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  width: 18px;
-  height: 18px;
-  border-radius: 3px;
-  background: hsl(8 70% 48%);
-  box-shadow: 0 0 0 2px hsl(var(--paper) / 0.5);
-  opacity: 0;
-  transform: scale(0.4) rotate(-4deg);
-  animation: ink-seal-stamp 4.2s ease-in-out infinite;
+  opacity: 0.5;
 }
 @keyframes ink-drift-a {
   from {
@@ -516,14 +479,6 @@
     transform: translateX(12px);
   }
 }
-@keyframes ink-birds-hover {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-2px);
-  }
-}
 @keyframes ink-sun-breathe {
   from {
     transform: translateY(0);
@@ -531,42 +486,30 @@
   }
   to {
     transform: translateY(-2px);
-    opacity: 0.5;
+    opacity: 0.44;
   }
 }
-@keyframes ink-fall-flow {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(1px);
-  }
-}
-@keyframes ink-boat-rock {
-  from {
-    transform: translate(0, 0);
-  }
-  to {
-    transform: translate(1px, 0.6px);
-  }
-}
-@keyframes ink-seal-stamp {
-  0%,
-  55% {
+/* 大雁：中央起笔 → 向右上方飞远渐小淡出 → 循环重来 */
+@keyframes ink-goose-fly {
+  0% {
     opacity: 0;
-    transform: scale(0.4) rotate(-4deg);
+    transform: translate(0, 0) scale(0.4);
   }
-  68% {
-    opacity: 0.92;
-    transform: scale(1) rotate(0deg);
+  18% {
+    opacity: 0.72;
+    transform: translate(0, 0) scale(1);
   }
-  82% {
-    opacity: 0.86;
-    transform: scale(1) rotate(0deg);
+  30% {
+    opacity: 0.7;
+    transform: translate(0, 0) scale(1);
+  }
+  85% {
+    opacity: 0;
+    transform: translate(46px, -34px) scale(0.4);
   }
   100% {
     opacity: 0;
-    transform: scale(0.4) rotate(-4deg);
+    transform: translate(46px, -34px) scale(0.4);
   }
 }
 
@@ -598,15 +541,12 @@
   .ink-range-near,
   .ink-mist-a,
   .ink-mist-b,
-  .ink-birds path,
   .ink-sun,
-  .ink-falls path,
-  .ink-boat,
-  .ink-seal {
+  .ink-goose {
     animation: none;
   }
-  .ink-seal {
-    opacity: 0.86;
-    transform: none;
+  .ink-goose {
+    opacity: 0.7;
+    transform: translate(20px, -14px) scale(0.8);
   }
 }
