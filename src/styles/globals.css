@@ -496,31 +496,35 @@
     opacity: 0.44;
   }
 }
-/* 飞鸟：中央起笔（近，大）→ 滑翔飞向远处天际（远，小）渐隐 → 循环重来 */
+/* 飞鸟：中央起笔（近，大，停驻拍翅）→ 加速冲出飞向远处天际（远，小）渐隐 → 循环重来 */
 @keyframes ink-goose-fly {
   0% {
     opacity: 0;
-    transform: translate(0, 0) scale(1.15);
+    transform: translate(0, 0) scale(1.2);
   }
-  16% {
-    opacity: 0.78;
-    transform: translate(6px, -4px) scale(0.95);
+  12% {
+    opacity: 0.82;
+    transform: translate(0, 0) scale(1.1);
   }
-  45% {
-    opacity: 0.5;
-    transform: translate(30px, -6px) scale(0.62);
+  40% {
+    opacity: 0.8;
+    transform: translate(4px, -3px) scale(1.02);
   }
-  78% {
+  58% {
+    opacity: 0.52;
+    transform: translate(34px, -8px) scale(0.66);
+  }
+  80% {
     opacity: 0.14;
-    transform: translate(60px, -18px) scale(0.32);
+    transform: translate(64px, -20px) scale(0.34);
   }
   92% {
     opacity: 0;
-    transform: translate(74px, -24px) scale(0.2);
+    transform: translate(78px, -26px) scale(0.22);
   }
   100% {
     opacity: 0;
-    transform: translate(74px, -24px) scale(0.2);
+    transform: translate(78px, -26px) scale(0.22);
   }
 }
 /* 双翼挥动：左右翼绕躯干点完全镜像、同频同相拍动（零中心偏移，水平对称） */
