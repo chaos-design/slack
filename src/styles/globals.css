@@ -523,21 +523,21 @@
     transform: translate(74px, -24px) scale(0.2);
   }
 }
-/* 双翼挥动：左右翼绕躯干点反相拍动 */
+/* 双翼挥动：左右翼绕躯干点完全镜像、同频同相拍动（零中心偏移，水平对称） */
 @keyframes ink-wing-beat-l {
   from {
-    transform: rotate(7deg);
+    transform: rotate(8deg);
   }
   to {
-    transform: rotate(-9deg);
+    transform: rotate(-8deg);
   }
 }
 @keyframes ink-wing-beat-r {
   from {
-    transform: rotate(-7deg);
+    transform: rotate(-8deg);
   }
   to {
-    transform: rotate(9deg);
+    transform: rotate(8deg);
   }
 }
 
