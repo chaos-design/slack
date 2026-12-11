@@ -392,10 +392,6 @@
   width: 200px;
   height: 84px;
   overflow: hidden;
-  border-radius: var(--radius);
-  background: hsl(var(--paper) / 0.7);
-  border: 1px solid hsl(var(--ink) / 0.18);
-  box-shadow: 4px 4px 0 0 hsl(var(--ink) / 0.08);
 }
 .ink-scenery-canvas {
   position: absolute;
