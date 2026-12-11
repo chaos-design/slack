@@ -405,17 +405,17 @@
   fill: hsl(var(--ink));
 }
 .ink-range-far {
-  opacity: 0.1;
+  opacity: 0.08;
   filter: blur(4px);
   animation: ink-drift-a 14s ease-in-out infinite alternate;
 }
 .ink-range-mid {
-  opacity: 0.22;
+  opacity: 0.18;
   filter: blur(2px);
   animation: ink-drift-b 11s ease-in-out infinite alternate;
 }
 .ink-range-near {
-  opacity: 0.42;
+  opacity: 0.34;
   filter: blur(0.5px);
   animation: ink-drift-a 9s ease-in-out 1s infinite alternate;
 }
@@ -489,27 +489,27 @@
     opacity: 0.44;
   }
 }
-/* 大雁：中央起笔 → 向右上方飞远渐小淡出 → 循环重来 */
+/* 大雁：中央起笔 → 平滑飞向远处天际渐小淡出 → 循环重来 */
 @keyframes ink-goose-fly {
   0% {
     opacity: 0;
-    transform: translate(0, 0) scale(0.4);
+    transform: translate(0, 0) scale(0.5);
   }
-  18% {
-    opacity: 0.72;
-    transform: translate(0, 0) scale(1);
+  15% {
+    opacity: 0.68;
+    transform: translate(8px, -6px) scale(0.92);
   }
-  30% {
-    opacity: 0.7;
-    transform: translate(0, 0) scale(1);
+  40% {
+    opacity: 0.6;
+    transform: translate(30px, -18px) scale(0.72);
   }
-  85% {
+  75% {
     opacity: 0;
-    transform: translate(46px, -34px) scale(0.4);
+    transform: translate(52px, -34px) scale(0.38);
   }
   100% {
     opacity: 0;
-    transform: translate(46px, -34px) scale(0.4);
+    transform: translate(52px, -34px) scale(0.38);
   }
 }
 
