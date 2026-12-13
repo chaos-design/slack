@@ -27,6 +27,29 @@ describe("<App /> routing", () => {
     expect(screen.getByRole("heading", { name: /资料库/ })).toBeInTheDocument();
   });
 
+  it("navigates the home resource carousel", () => {
+    renderAt("/");
+
+    // 18 resources grouped three per carousel node → 6 nodes; the newest
+    // resource leads the first node. The active dot carries aria-current.
+    expect(screen.getByRole("link", { name: /Agent Harness 可视化指南/ })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /查看第 .* 组资料/ })).toHaveLength(6);
+
+    const secondDot = screen.getByRole("button", { name: "查看第 2 组资料" });
+    expect(secondDot).toHaveAttribute("aria-current", "false");
+    fireEvent.click(screen.getByRole("button", { name: "下一页" }));
+    expect(secondDot).toHaveAttribute("aria-current", "true");
+    fireEvent.click(screen.getByRole("button", { name: "上一页" }));
+    expect(secondDot).toHaveAttribute("aria-current", "false");
+  });
+
+  it("does not apply snap scrolling or scroll cues on the home page", () => {
+    renderAt("/");
+
+    expect(document.documentElement.classList.contains("snap-screens")).toBe(false);
+    expect(screen.queryByRole("img", { name: /向下滚动/ })).not.toBeInTheDocument();
+  });
+
   it("renders the about page at /about", () => {
     renderAt("/about");
     expect(screen.getByText(/关于本项目/)).toBeInTheDocument();
@@ -38,6 +61,27 @@ describe("<App /> routing", () => {
     expect(screen.getByText(/返回首页/)).toBeInTheDocument();
   });
 
+  it("opens the learn page on the topmost study by default", () => {
+    renderAt("/learn");
+
+    const topStudy = screen.getByTitle("Agent Harness 可视化指南") as HTMLIFrameElement;
+    expect(topStudy).toBeInTheDocument();
+    expect(topStudy.getAttribute("src")).toContain("a-visual-guide-to-agent-harnesses");
+    expect(document.querySelector("nav a[aria-current='page']")).toHaveTextContent(
+      "Agent Harness 可视化指南",
+    );
+  });
+
+  it("shows a loading state until the learn study iframe has loaded", () => {
+    renderAt("/learn/01");
+
+    const iframe = screen.getByTitle("构建高效 AI Agent") as HTMLIFrameElement;
+    expect(screen.getByRole("status")).toBeInTheDocument();
+
+    fireEvent.load(iframe);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
   it("opens and closes learn search with Escape", () => {
     renderAt("/learn/01");
 
@@ -46,6 +90,14 @@ describe("<App /> routing", () => {
 
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "搜索学习资料" })).not.toBeInTheDocument();
+  });
+
+  it("shows a loading state until the slides iframe has loaded", () => {
+    renderAt("/slides/01/building-effective-agents");
+
+    expect(screen.getByRole("status")).toBeInTheDocument();
+    fireEvent.load(screen.getByTitle("Building Effective Agents"));
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("closes the slide page with Escape", () => {

@@ -1,0 +1,3 @@
+{"event": "markdown_generated", "at": "2026-12-05T09:10:53Z", "skill": "bilingual-reader", "slug": "a-visual-guide-to-agent-harnesses", "resourceKey": "bilingual-reader:a-visual-guide-to-agent-harnesses", "markdownPath": "resources/10/a-visual-guide-to-agent-harnesses.md"}
+{"event": "markdown_confirmed", "at": "2026-12-05T09:16:34Z", "skill": "bilingual-reader", "slug": "a-visual-guide-to-agent-harnesses", "resourceKey": "bilingual-reader:a-visual-guide-to-agent-harnesses", "reviewer": "agent-session"}
+{"event": "parallel_generation_ready", "at": "2026-12-05T11:41:17Z", "gateSkill": "bilingual-reader", "gateSlug": "a-visual-guide-to-agent-harnesses", "tasks": [{"skill": "content-slides", "status": "ready", "gateSkill": "bilingual-reader"}]}

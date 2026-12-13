@@ -166,3 +166,6 @@ vite.config.ts.timestamp-*
 
 # WorkBuddy project data (not source)
 .workbuddy/
+
+# Local scratch for source extraction / agent work files (not source)
+.tmp-src/

@@ -1,9 +1,23 @@
-import { ArrowRight, BookOpen, FolderTree, Layers, Presentation, Sparkles } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  FolderTree,
+  Layers,
+  Presentation,
+  Sparkles,
+} from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { GradientBadge } from "../components/gradient-badge";
 import { Button } from "../components/ui/button";
+import { useCarousel } from "../hooks/use-carousel";
+import { useInView } from "../hooks/use-in-view";
+import { chunk } from "../lib/chunk";
 import { getResources, type ResourceItem } from "../lib/resources";
+import { cn } from "../lib/utils";
 
 const FEATURES = [
   {
@@ -24,24 +38,162 @@ const FEATURES = [
 ];
 
 function ResourceCard({ item }: { item: ResourceItem }) {
+  const tags = item.meta.tags ?? [];
+  const visibleTags = tags.slice(0, 4);
+  const hiddenCount = tags.length - visibleTags.length;
+
   return (
     <>
-      <div className="flex items-baseline gap-2">
-        <span className="font-display text-2xl font-black text-vermillion">{item.id}</span>
-        <span className="font-display text-xl font-bold text-ink">{item.meta.name}</span>
-      </div>
-      <p className="text-sm leading-relaxed text-muted-foreground">{item.meta.description}</p>
+      {/* 序号独立一行，弱化展示；重点留给下方标题、描述与标签 */}
+      <span className="font-mono-tech text-[11px] font-medium tracking-[0.2em] text-vermillion">
+        {String(item.id).padStart(2, "0")}
+      </span>
+      <span className="font-display text-xl font-bold text-ink">{item.meta.name}</span>
+      <p className="line-clamp-5 text-sm leading-relaxed text-muted-foreground">
+        {item.meta.description}
+      </p>
       <div className="mt-auto flex flex-wrap gap-1.5 pt-2">
-        {item.meta.tags?.map((tag) => (
+        {visibleTags.map((tag) => (
           <span
             key={tag}
-            className="rounded-full border border-border px-2.5 py-0.5 font-mono-tech text-[10px] text-muted-foreground"
+            className="shrink-0 rounded-full border border-border px-2.5 py-0.5 font-mono-tech text-[10px] text-muted-foreground"
           >
             {tag}
           </span>
         ))}
+        {hiddenCount > 0 && (
+          <span className="shrink-0 rounded-full border border-border px-2.5 py-0.5 font-mono-tech text-[10px] text-muted-foreground">
+            +{hiddenCount}
+          </span>
+        )}
       </div>
     </>
+  );
+}
+
+function ResourceCarousel({ resources }: { resources: ResourceItem[] }) {
+  const { ref, inView } = useInView<HTMLElement>({ threshold: 0.2 });
+  const pages = chunk(resources, 3);
+  const carousel = useCarousel({ count: pages.length, intervalMs: 5000, enabled: inView });
+  const [hovered, setHovered] = useState(false);
+
+  const handleEnter = () => {
+    setHovered(true);
+    carousel.pause();
+  };
+
+  const handleLeave = () => {
+    setHovered(false);
+    carousel.resume();
+  };
+
+  return (
+    <section
+      ref={ref}
+      aria-label="资料库轮播"
+      aria-roledescription="carousel"
+      className={cn(
+        "resource-carousel flex min-h-[50vh] flex-col justify-center gap-4",
+        inView && "is-visible",
+      )}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Layers className="h-5 w-5 text-vermillion" />
+          <h2 className="font-display text-3xl font-bold text-ink">资料库</h2>
+        </div>
+      </div>
+
+      <div className="carousel-viewport" onPointerEnter={handleEnter} onPointerLeave={handleLeave}>
+        <div
+          className="carousel-track"
+          style={{ transform: `translateX(-${carousel.index * 100}%)` }}
+        >
+          {pages.map((page, pageIndex) => {
+            const isActive = pageIndex === carousel.index;
+            return (
+              <div key={page[0]?.id ?? pageIndex} aria-hidden={!isActive} className="carousel-page">
+                <div
+                  className={cn(
+                    "grid h-full gap-4",
+                    page.length === 3 && "sm:grid-cols-3",
+                    page.length === 2 && "mx-auto sm:max-w-3xl sm:grid-cols-2",
+                    page.length === 1 && "mx-auto sm:max-w-xl",
+                  )}
+                >
+                  {page.map((item) =>
+                    item.studyUrl ? (
+                      <Link
+                        key={item.id}
+                        to={`/learn/${item.id}`}
+                        className="index-card flex h-[360px] flex-col gap-3 p-6"
+                      >
+                        <ResourceCard item={item} />
+                      </Link>
+                    ) : (
+                      <div
+                        key={item.id}
+                        aria-disabled="true"
+                        className="index-card flex h-[360px] cursor-not-allowed flex-col gap-3 p-6 opacity-75"
+                      >
+                        <ResourceCard item={item} />
+                      </div>
+                    ),
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          {pages.map((page, position) => {
+            const isActive = position === carousel.index;
+            return (
+              <button
+                key={page[0]?.id ?? position}
+                type="button"
+                aria-label={`查看第 ${position + 1} 组资料`}
+                aria-current={isActive}
+                onClick={() => carousel.goTo(position)}
+                className={cn(
+                  "carousel-dot relative h-2 overflow-hidden rounded-[1px] border border-ink bg-transparent transition-all",
+                  isActive ? "w-8" : "w-2 hover:bg-ink/40",
+                )}
+              >
+                {isActive && (
+                  <span
+                    key={`${carousel.progressKey}:${hovered}`}
+                    className={cn("carousel-dot-fill", hovered && "is-paused")}
+                    style={{ animationDuration: "5000ms" }}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            aria-label="上一页"
+            onClick={carousel.prev}
+            className="btn-ink grid size-10 place-items-center rounded-sm bg-card text-ink"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            aria-label="下一页"
+            onClick={carousel.next}
+            className="btn-ink grid size-10 place-items-center rounded-sm bg-card text-ink"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -49,7 +201,7 @@ export function HomePage() {
   const resources = getResources();
 
   return (
-    <div className="flex flex-col gap-20">
+    <div className="flex flex-col gap-3">
       {/* ===== Hero ===== */}
       <header className="flex flex-col gap-7">
         <div className="reveal" style={{ animationDelay: "0ms" }}>
@@ -106,34 +258,8 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* ===== 资料列表 ===== */}
-      <section className="reveal flex flex-col gap-8" style={{ animationDelay: "350ms" }}>
-        <div className="flex items-center gap-3">
-          <Layers className="h-5 w-5 text-vermillion" />
-          <h2 className="font-display text-3xl font-bold text-ink">资料库</h2>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {resources.map((item) =>
-            item.studyUrl ? (
-              <Link
-                key={item.id}
-                to={`/learn/${item.id}`}
-                className="index-card flex flex-col gap-3 p-6"
-              >
-                <ResourceCard item={item} />
-              </Link>
-            ) : (
-              <div
-                key={item.id}
-                aria-disabled="true"
-                className="index-card flex cursor-not-allowed flex-col gap-3 p-6 opacity-75"
-              >
-                <ResourceCard item={item} />
-              </div>
-            ),
-          )}
-        </div>
-      </section>
+      {/* ===== 资料库轮播 ===== */}
+      <ResourceCarousel resources={resources} />
     </div>
   );
 }

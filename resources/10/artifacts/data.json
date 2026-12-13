@@ -1,0 +1,521 @@
+{
+  "pageTitle": "Agent Harness 可视化指南：同一个 LLM，四种 Agent",
+  "headerTitle": "A Visual Guide to <span>Agent Harnesses</span>",
+  "metadata": {
+    "title": "A Visual Guide to Agent Harnesses",
+    "sourceUrl": "https://newsletter.maartengrootendorst.com/p/a-visual-guide-to-agent-harnesses",
+    "fetchedAt": "2026-12-05 15:22:00",
+    "publishedAt": "2026-11-30"
+  },
+  "article": {
+    "title": "A Visual Guide to Agent Harnesses",
+    "sourceUrl": "https://newsletter.maartengrootendorst.com/p/a-visual-guide-to-agent-harnesses",
+    "fetchedAt": "2026-12-05 15:22:00",
+    "publishedAt": "2026-11-30",
+    "author": "Maarten Grootendorst",
+    "tags": ["AI Agent", "Agent Harness", "架构对比", "工程实践"],
+    "anchors": [
+      {"id": "og-1", "label": "引言：四个不同的 Agent"},
+      {"id": "og-2", "label": "什么是 Agent Harness"},
+      {"id": "og-3", "label": "TinyAgent：ReAct 基线"},
+      {"id": "og-4", "label": "Pi：极简与掌控"},
+      {"id": "og-5", "label": "OpenCode：解耦与委托"},
+      {"id": "og-6", "label": "Hermes：个人助理层"},
+      {"id": "og-7", "label": "OpenClaw：全天候运行时"},
+      {"id": "og-8", "label": "横向对比"},
+      {"id": "og-9", "label": "完整解剖与结论"}
+    ]
+  },
+  "hero": {
+    "title": "A Visual Guide to Agent Harnesses",
+    "meta": "Exploring Language Models · Maarten Grootendorst · 2026-11-30",
+    "en": "Not all agent harnesses are created equally: the exact same LLM inside Pi, OpenCode, Hermes, or OpenClaw becomes four completely different agents.",
+    "zh": "Agent harness 并非等价可互换：把完全相同的 LLM 放进 Pi、OpenCode、Hermes 或 OpenClaw，会得到四个截然不同的 agent。"
+  },
+  "summary": {
+    "lead": "本文深入剖析 Pi、OpenCode、Hermes、OpenClaw 四个开源 Agent harness 的源码，用 30 多张原创图解回答：LLM 只是无状态的「文本进、文本出」机器，真正把它变成 agent 的是围绕它的 <b>harness</b>——它创建 prompt、执行工具、存储会话、执行护栏。框架越复杂，能做的事越多，代价也越大。",
+    "cards": [
+      {"icon": "01", "title": "Harness 决定 Agent", "body": "把同一个 LLM 放进四个 harness，会得到四个完全不同的 agent：Pi 最极简，OpenCode 用共享服务器服务多客户端，Hermes 把技能循环写回记忆，OpenClaw 接入 30 多个聊天渠道。"},
+      {"icon": "02", "title": "ReAct 循环仍是地基", "body": "TinyAgent 只用约 600 行 Python 把本地 Gemma 4 模型变成 agent：推理（Reason）→ 调用工具（Act）→ 观察结果（Observe），核心循环不到 20 行。"},
+      {"icon": "03", "title": "上下文管理定上限", "body": "Pi 在 184k token 触发 compaction：旧轮次交给 LLM 摘要、最近 20k 原样保留；OpenClaw 在 compaction 前先把记忆写盘，再用 30 天衰减 + MMR 的 Agentic RAG 取回。"},
+      {"icon": "04", "title": "简单胜过复杂架构", "body": "OpenCode 的 Plan/Build 模式只切换一条 edit 工具的权限规则；Code Mode 让模型自己写脚本批量串联工具。模型越强，越不需要为它造复杂系统。"},
+      {"icon": "05", "title": "记忆分两层", "body": "Hermes 用 MEMORY.md 记环境事实、USER.md 记用户偏好；会话调用超过 10 次工具后，review agent 会把 trace 蒸馏成可复用的技能，思路来自 Voyager 与 Reflexion。"},
+      {"icon": "06", "title": "常驻带来调度层", "body": "OpenClaw 的 30 分钟 heartbeat 唤醒 agent 检查新消息与任务，Main/Group 会话隔离强制隐私边界；夜间 Scheduled Dreaming 分 light、deep、REM 三阶段把日志沉淀为长期记忆。"}
+    ],
+    "keyPoints": [
+      {"label": "核心判断", "text": "harness 不改变 LLM 权重，只包裹它：创建 prompt、执行工具、存储会话、执行护栏。模型的选择影响性能，但 harness 对输出的影响「同等甚至更大」。"},
+      {"label": "关键边界", "text": "纯编码 harness 与个人助理 harness 的分界在于是否越过编码场景：后者需要聊天连接器、个人记忆、定时唤醒，代码库因此显著更大。"},
+      {"label": "实践路径", "text": "优先用简单机制替代复杂架构：单条权限规则切换计划/构建模式、子 agent 摘要吸收读类任务、日志截断 + Agentic RAG 兜底、compaction 保最近 20k 原样。"},
+      {"label": "选择逻辑", "text": "选 harness 取决于目标场景：极简终端编码选 Pi；多客户端共享会话选 OpenCode；个人助理 + 技能积累选 Hermes；全天候多渠道常驻选 OpenClaw。"}
+    ]
+  },
+  "framework": {
+    "title": "文章逻辑框架",
+    "nodes": [
+      {"id": "fw-1", "label": "边界定义", "summary": "LLM 是无状态「文本进→文本出」机器；harness 是增强 LLM 的一切：创建 prompt、执行工具、存储会话、执行护栏，把 token 变成行动。"},
+      {"id": "fw-2", "label": "基线：ReAct", "summary": "TinyAgent 约 600 行 Python 展示最小 harness：Reason → Act → Observe 循环，核心不到 20 行，是全文的对比锚点。"},
+      {"id": "fw-3", "label": "Pi：极简生产级", "summary": "终端无服务器、四个默认工具；compaction（184k 触发、最近 20k 原样）、JSONL 分支会话树、surgical edit 与日志截断、运行中 steering。"},
+      {"id": "fw-4", "label": "OpenCode：解耦与委托", "summary": "HTTP 服务器 + SQLite 会话把循环与终端解耦；Code Mode（CodeAct）让模型写脚本批量执行工具；Plan/Build 靠一条权限规则切换；subagent 吸收读类任务。"},
+      {"id": "fw-5", "label": "Hermes：个人助理层", "summary": "在编码核心上叠加个人助理：USER.md/MEMORY.md 个性化、50+ 技能懒加载、review agent 把 10+ 工具调用的会话蒸馏为技能、并行 subagents。"},
+      {"id": "fw-6", "label": "OpenClaw：常驻运行时", "summary": "最大框架：多渠道网关（Main/Group 隐私边界）、30 分钟 heartbeat、compaction 前 memory flush、BM25+embeddings+MMR 的 Agentic RAG、夜间 Scheduled Dreaming。"},
+      {"id": "fw-7", "label": "横向对比", "summary": "从系统提示词、compaction 策略、会话存储三个维度并排五个 harness：Hermes 偏工具 schema，OpenClaw 偏工作区文件，会话存储从数据库到每日文件不等。"},
+      {"id": "fw-8", "label": "选择与收束", "summary": "选择没有唯一答案，取决于目标场景；回到完整解剖图：LLM 居中，harness 是让它从聊天机器人变成与世界交互的 agent 的一切。"}
+    ],
+    "edges": [
+      {"from": "fw-1", "to": "fw-2"},
+      {"from": "fw-2", "to": "fw-3"},
+      {"from": "fw-3", "to": "fw-4"},
+      {"from": "fw-4", "to": "fw-5"},
+      {"from": "fw-5", "to": "fw-6"},
+      {"from": "fw-6", "to": "fw-7"},
+      {"from": "fw-7", "to": "fw-8"}
+    ]
+  },
+  "sections": [
+    {
+      "num": "1",
+      "toc": "什么是 Agent Harness",
+      "title": "什么是 Agent Harness？",
+      "rows": [
+        {"en": "By itself, an LLM is nothing more than a text-in -> text-out machine. We augment it with Memory and Tools so that it can interact with the environment.", "zh": "Harness 的边界：LLM 本身只是无状态的「文本进、文本出」机器；Memory 与 Tools 等增强把它连到 token 之外的世界。模型权重是 LLM 本身，harness 是增强 LLM、把它的 token 变成行动的一切。"},
+        {"en": "The model itself is stateless. The agent harness is everything around the model and creates the prompts, executes tools, stores sessions, enforces guardrails, etc.", "zh": "Harness 的四项职责：创建 prompt、执行工具、存储会话、执行护栏。模型越小性能越差，但 harness 对输出的影响与模型选择同等甚至更大。"},
+        {"en": "All four harnesses share a Coding core that can read/edit/execute code. Hermes and OpenClaw have an additional Personal Assistant layer that allows for chat connectors (like Slack), personal memory, scheduled wake-ups, etc.", "zh": "四个 harness 共享可读取/编辑/执行代码的「编码」核心；Hermes 与 OpenClaw 多一层「个人助理」：聊天连接器（如 Slack）、个人记忆、定时唤醒等。复杂度逐级上升，正好支撑全文从最小到最复杂的展开。"}
+      ]
+    },
+    {
+      "num": "2",
+      "toc": "TinyAgent 基线",
+      "title": "TinyAgent：ReAct 循环基线",
+      "rows": [
+        {"en": "Inside that tiny codebase, the core loop that is being used is called Reason and Act or ReAct. Instead of answering in one pass, ReAct instructs the model to go through loops of reasoning, acting, and observing.", "zh": "ReAct（2022）仍是全文每个框架的核心循环：每一圈先推理下一步、再执行动作、最后观察结果，直到模型判断信息足够。现代推理模型就是为这个模式专门训练的，用特定 token 标记何时推理、调用工具、停止。"},
+        {"en": "Reason: The model will think about the next best step to take. Call a tool: It will output a tool call that the harness will execute. Observe: Add the output of the tool call to its memory.", "zh": "核心循环三步：Reason（想下一步）→ Call a tool（输出工具调用，由 harness 执行）→ Observe（把工具输出写入记忆）。TinyAgent 中这段循环不到 20 行 Python。"}
+      ]
+    },
+    {
+      "num": "3",
+      "toc": "Pi：极简与掌控",
+      "title": "Pi：极简、可掌控的终端 harness",
+      "rows": [
+        {"en": "Pi is a minimal, extensible agent harness that you can make your own. It runs in your terminal with no server and just four default tools (read, write, edit, and bash).", "zh": "Pi 的哲学是「最小可扩展、由你定制」：终端运行、无服务器、10 万+ 行代码，默认只有 read/write/edit/bash 四个工具，是全文第一个生产级 harness。"},
+        {"en": "When the context window fills up to 184k tokens, its conversation history is compacted. Older turns are put through an LLM to summarize its history. Meanwhile, the most recent 20k tokens stay exactly the same.", "zh": "Compaction：上下文填到 184k token 时，旧轮次交给 LLM 摘要，最近 20k token 保持原样，保证模型对「正在做什么」有准确理解；JSONL 以 id/parent 指针把每轮写成追加式行，可以像 git 一样回退并分叉。"},
+        {"en": "A steer message redirects the next LLM call and a follow-up message waits until the model is completely done. Before output returns to the LLM, the user's query is injected.", "zh": "Steering 与 Follow-up：运行中注入的 steer 消息会重定向下一次 LLM 调用（harness 并行执行工具，在把结果交回模型前插入用户消息）；follow-up 消息则排队到模型彻底做完之后。"}
+      ]
+    },
+    {
+      "num": "4",
+      "toc": "OpenCode：解耦与委托",
+      "title": "OpenCode：服务器解耦与子 agent 委托",
+      "rows": [
+        {"en": "OpenCode adds an HTTP server in front of the agent such that various clients share one SQLite session. If you close the terminal, you can continue the process with the web app.", "zh": "把 agent 循环与终端解耦：HTTP 服务器 + SQLite（opencode.db）让终端、桌面等多客户端共享同一会话；trace 全部写库，关掉终端也能从 web 应用继续。"},
+        {"en": "Code Mode allows the LLM to write one short script that chains those calls. Instead of executing tools one per step, it now calls them all at once and only sees the output when they are all finished.", "zh": "Code Mode（CodeAct 模式）：模型不再逐轮单工具等待，而是写一段短脚本批量串联工具调用，全部执行完才看结果——模型还能借此创建新的工具组合。"},
+        {"en": "When you switch to the Plan Mode, the harness blocks the edit tool for everything except plan.md. When you switch to Build Mode, the edit tool can edit your selected files again.", "zh": "Plan/Build 切换只用一条权限规则：Plan 模式屏蔽除 plan.md 外的所有 edit，迫使模型专注规划；Build 模式重新放行选定文件。模型越强，越不需要复杂规划架构。"}
+      ]
+    },
+    {
+      "num": "5",
+      "toc": "Hermes：个人助理层",
+      "title": "Hermes：在编码核心之上叠加个人助理",
+      "rows": [
+        {"en": "Hermes adds a Personal Assistant layer that allows it to go beyond coding: integration with various chat apps, more than 50 tools, and a large variety of skills.", "zh": "Hermes 比编码 harness 大很多，原因是个人助理层：聊天应用集成（Slack、WhatsApp）、50+ 工具、50+ 技能，外加多聊天网关、审批裁判与可插拔沙箱后端。"},
+        {"en": "It has a USER.md and MEMORY.md that the agent can write to and update what it knows about you and your preferences.", "zh": "记忆二分：MEMORY.md 存环境事实、项目结构、工具怪癖与技术教训；USER.md 存用户角色、沟通风格、工作流习惯与偏好。模块化让模型轻松区分项目信息与用户偏好。"}
+      ]
+    },
+    {
+      "num": "6",
+      "toc": "技能学习",
+      "title": "Hermes 的技能学习与并行子 agent",
+      "rows": [
+        {"en": "The review agent will trigger after a session has called more than 10 tools. It will look at the entire trace and think about whether it should be compressed into a pattern.", "zh": "技能学习：会话调用超过 10 次工具后触发 review agent，审视整条 trace 是否值得蒸馏成模式（例如 3 次调用能替代 10+ 次），沉淀为可复用技能；结合 Voyager 的技能库思想与 Reflexion 的自省思想。"},
+        {"en": "Compared to OpenCode, Hermes can spawn subagents in parallel and combines the output of these subagents to create a set of summaries for the main agent to look at.", "zh": "与 OpenCode 不同，Hermes 并行派生子 agent，每个只负责一块拼图（单个文件或文件夹），把结果摘要合并后交回主 agent 审阅。"}
+      ]
+    },
+    {
+      "num": "7",
+      "toc": "OpenClaw：全天候运行时",
+      "title": "OpenClaw：常驻、多渠道、会「做梦」",
+      "rows": [
+        {"en": "OpenClaw goes a step further with a multi-channel gateway that separates personal chats from group chats, creating a privacy boundary between them.", "zh": "多渠道网关把个人私信（Main Session）与群聊（Group Session）隔离，保证私密信息不泄漏进群聊——隐私边界由会话结构强制执行。"},
+        {"en": "A heartbeat is essentially a 30-minute trigger that wakes up the agent and asks it to check if there are new messages and whether it should start a new task.", "zh": "Heartbeat：30 分钟一次的唤醒触发器，agent 检查新消息与待办；没事就保持安静，看到重要邮件就在某个聊天渠道通知用户；规则写在 HEARTBEAT.md 里。"}
+      ]
+    },
+    {
+      "num": "8",
+      "toc": "记忆管理",
+      "title": "OpenClaw 的记忆管理：flush 与 Scheduled Dreaming",
+      "rows": [
+        {"en": "OpenClaw will run something called a memory flush right before compaction, which is a fancy way of saying that it writes the memory to disk.", "zh": "Memory flush：compaction 会丢掉细节，所以 OpenClaw 先把记忆写盘；取回靠 Agentic RAG 的混合检索（BM25 + 嵌入），加 30 天新近度衰减与 MMR 去重重排。"},
+        {"en": "Every night, the agent will go through three stages of sleep: light, deep, and REM. The agent will score the daily logs, search for and extract important facts, and finally save that into its long-term memory.", "zh": "Scheduled Dreaming：每晚三阶段「睡眠」——light 给日志打分、deep 提取重要事实、REM 写入长期记忆 MEMORY.md。趁用户睡觉完成一天的记忆巩固。"}
+      ]
+    },
+    {
+      "num": "9",
+      "toc": "横向对比与选择",
+      "title": "对比五个 harness：提示词、压缩与存储",
+      "rows": [
+        {"en": "Hermes focuses on tool schemas (21 default tools) while OpenClaw exposes only 7 core tools by default and focuses on workspace files (SOUL.md, MEMORY.md, rules).", "zh": "系统提示词差异：Hermes 与 OpenClaw 花掉的 token 接近但用途完全不同——一个堆工具 schema，一个堆工作区文件；compaction 时机与策略、会话存储（数据库 vs 每日文件）也各不相同。"},
+        {"en": "Choosing one though isn't all that straightforward. It very much depends on what you are looking for.", "zh": "没有普适答案：选哪个 harness 完全取决于你要什么——极简、共享会话、个人助理还是常驻多渠道，四种哲学对应四类场景。"}
+      ]
+    },
+    {
+      "num": "10",
+      "toc": "完整解剖",
+      "title": "完整解剖：从词到行动",
+      "rows": [
+        {"en": "The LLM is at the center of the harness but the harness does not alter it. Instead, it is everything around the LLM that turns it from a great chatbot into something that interacts with the world.", "zh": "全书主线收束：LLM 居中且不被 harness 改变，是围绕它的一切把它从聊天机器人变成与世界交互的 agent——「From words to actions and from LLMs to agents」。"}
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Pi 的 compaction 机制在上下文窗口达到 184k token 时，如何处理对话历史？",
+      "options": [
+        "较早的轮次交给 LLM 做摘要压缩，而最近 20k token 保持原样，保证模型准确理解当前工作",
+        "直接丢弃所有较早轮次，只保留最近 20k token",
+        "把全部轮次均匀压缩成一份摘要，不保留任何原文",
+        "把历史整体卸载到磁盘，由模型在需要时重新读取"
+      ],
+      "answer": 0,
+      "explain": "原文 Compaction 小节：「older turns are put through an LLM to summarize its history. Meanwhile, the most recent 20k tokens stay exactly the same」。",
+      "wrongReason": "第二项把 compaction 误读成丢弃；第三项与「最近 20k 原样保留」矛盾；第四项是 OpenClaw 的 memory flush 思路（写盘后再用 RAG 取回），不是 Pi 的机制。",
+      "sourceAnchor": "Pi：极简与掌控"
+    },
+    {
+      "question": "OpenCode 的 Code Mode（CodeAct 模式）相比逐轮调用工具，本质上做了什么改变？",
+      "options": [
+        "让模型写一段可执行脚本批量串联工具调用，全部执行完才看输出",
+        "把每个工具调用移交给子 agent 并行执行后汇总结果",
+        "用更复杂的规划架构取代 ReAct 循环本身",
+        "在模型输出后逐条校验工具参数再串行执行"
+      ],
+      "answer": 0,
+      "explain": "原文 Code Mode 小节：「this mode allows the LLM to write one short script that chains those calls... it now calls them all at once and only sees the output when they are all finished」，并指出这是 CodeAct 模式的一个实例。",
+      "wrongReason": "第二项是 Subagents 小节的内容（吸收读类任务），不是 Code Mode；第三项与原文相反——原文强调 OpenCode 的规划机制恰恰是简单而非复杂；第四项原文没有逐条校验的描述。",
+      "sourceAnchor": "OpenCode：解耦与委托"
+    },
+    {
+      "question": "Hermes 的 review agent（技能学习）在什么条件下被触发？",
+      "options": [
+        "一个会话调用了 10 次以上工具后，检查整条 trace 是否值得压缩成可复用技能",
+        "用户明确请求保存技能时，把当前对话写入 MEMORY.md",
+        "任何一次工具调用失败时立即更新对应技能",
+        "每 30 分钟随 heartbeat 自动运行一次"
+      ],
+      "answer": 0,
+      "explain": "原文 Skill Learning 小节：「The review agent will trigger after a session has called more than 10 tools. When it does, the review agent will look at the entire trace and think about whether it should be compressed into a pattern」，并指出该设计结合了 Voyager 与 Reflexion 的思想。",
+      "wrongReason": "第二、三项原文没有依据；第四项混淆了 OpenClaw 的 30 分钟 heartbeat 机制。",
+      "sourceAnchor": "技能学习"
+    },
+    {
+      "question": "OpenClaw 的 Scheduled Dreaming 每晚分 light、deep、REM 三个阶段，各自的作用是什么？",
+      "options": [
+        "light 给每日日志打分、deep 提取重要事实、REM 把事实写入长期记忆 MEMORY.md",
+        "light 备份会话、deep 压缩上下文、REM 清除过期记忆",
+        "light 运行 cron 任务、deep 分析邮件、REM 通知用户",
+        "light 预热模型、deep 索引向量库、REM 清理磁盘缓存"
+      ],
+      "answer": 0,
+      "explain": "原文 OpenClaw Memory 小节：「The agent will score the daily logs as we've seen before (light), search for and extract important facts (deep), and finally save that into its long-term memory, namely MEMORY.md (REM)」，目的是防止日志随时间积累噪声。",
+      "wrongReason": "后三项把 dreaming 与其他机制混淆：压缩上下文是 compaction/memory flush 的职责；cron 与邮件处理属于 heartbeat 小节的示例；向量索引是 Agentic RAG 的检索环节。",
+      "sourceAnchor": "记忆管理"
+    }
+  ],
+  "original": {
+    "title": "A Visual Guide to Agent Harnesses",
+    "meta": "Exploring Language Models · Maarten Grootendorst · 2026-11-30",
+    "groups": [
+      {
+        "id": "og-1",
+        "group": "Introduction · 引言",
+        "rows": [
+          {"type": "bilingual", "en": "Not all agent harnesses are created equally. Harnesses like Pi, OpenCode, Hermes, and OpenClaw each have their own philosophy and give you different capabilities. Choosing one over the other can have a significant impact on your application and choosing which one to use isn’t all that straightforward.", "zh": "Agent harness 并非等价可互换。Pi、OpenCode、Hermes、OpenClaw 这些 harness 各有自己的哲学，也赋予你不同的能力。二选一对你的应用影响显著，而「该用哪一个」并不像看起来那么直接。"},
+          {"type": "bilingual", "en": "In fact, if we place the exact same LLM inside each of them, we get four completely different agents:", "zh": "事实上，如果把完全相同的 LLM 分别放进它们，会得到四个截然不同的 agent："},
+          {"type": "image", "src": "assets/four-agents-same-llm.png", "alt": "The exact same LLM inside four different open-source agent harnesses", "caption": "同一个 LLM 放进四个不同的开源 agent harness，得到四个不同的 agent。"},
+          {"type": "bilingual", "en": "Pi is your most minimalistic agent whereas OpenCode uses a shared server to handle different clients. Hermes loops skills back into its memory while OpenClaw has over 30 chat channels. And these are only some of the differences...", "zh": "Pi 是极简的 agent，OpenCode 用共享服务器处理不同客户端，Hermes 把技能循环写回记忆，OpenClaw 接入了 30 多个聊天渠道——而这只是一部分差异。"},
+          {"type": "bilingual", "en": "I dove into the source code and explored in more than 30 custom visuals how these harnesses work from the ground up. To do so, we start from an educational harness that my co-author and I created called TinyAgent for our book An Illustrated Guide to AI Agents.", "zh": "作者深入源码，用 30 多张原创图解拆解这些 harness 的工作原理。起点是作者与合著者为新书《An Illustrated Guide to AI Agents》创建的教学级 harness——TinyAgent。"},
+          {"type": "bilingual", "en": "Because these frameworks update quickly, I thought it might be helpful if I focused on a specific snapshot. That will also make it easier to update this guide in a year ;)", "zh": "由于这些框架更新很快，聚焦某个特定快照会更有参考价值，也方便一年后再更新这份指南。"},
+          {"type": "bilingual", "en": "Here are the snapshots for you to inspect them yourself: TinyAgent v0.1.1 · pi v1.2.0 · OpenCode v2.0.29 · Hermes 0e427d7 · OpenClaw v2026.10.3", "zh": "以下是可自查的快照版本：TinyAgent v0.1.1 · pi v1.2.0 · OpenCode v2.0.29 · Hermes 0e427d7 · OpenClaw v2026.10.3"}
+        ]
+      },
+      {
+        "id": "og-2",
+        "group": "What Are Agent Harnesses? · 什么是 Agent Harness",
+        "rows": [
+          {"type": "bilingual", "en": "To explore agent harnesses, let’s start from the beginning!", "zh": "要理解 agent harness，让我们从头开始。"},
+          {"type": "bilingual", "en": "By itself, an LLM is nothing more than a text-in -> text-out machine. It reads tokens and it generates tokens. To have it become something more, we augment the LLM (typically a reasoning model) with additional capabilities like Memory and Tools so that it can interact with the environment.", "zh": "LLM 本身只是一台「文本进、文本出」的机器：读 token，生成 token。要让它成为更多东西，我们用 Memory、Tools 等额外能力增强它（通常是推理模型），使其能与环境交互。"},
+          {"type": "image", "src": "assets/agent-anatomy.png", "alt": "Conceptual anatomy of an Agent connecting a User and an Environment", "caption": "Agent 的概念解剖：连接用户与环境的中间层。"},
+          {"type": "bilingual", "en": "While the LLM does the reasoning, these augmentations connect it to the world outside of tokens. This essentially gives us two pieces of the puzzle: Model Weights: The LLM itself · Agent Harness: What augments the LLM and converts its tokens into actions", "zh": "LLM 负责推理，这些增强把它连接到 token 之外的世界。拼图因此分成两块：模型权重（LLM 本身）与 Agent harness（增强 LLM、把它的 token 转化为行动的一切）。"},
+          {"type": "bilingual", "en": "It’s an interesting boundary to draw and neatly explains what the difference then is between an LLM and a Harness:", "zh": "这条边界画得颇有启发，也干净利落地解释了 LLM 与 harness 的区别："},
+          {"type": "image", "src": "assets/harness-definition.png", "alt": "Defining the Agent Harness as the software around any pluggable Reasoning LLM", "caption": "把 Agent harness 定义为任何可插拔推理 LLM 外围的软件。"},
+          {"type": "bilingual", "en": "The model itself is stateless (which means it doesn’t change or remember what happened in the past). The agent harness is everything around the model and creates the prompts, executes tools, stores sessions, enforces guardrails, etc. Together, they create what we call the agent!", "zh": "模型本身是无状态的（不改变、也不记得过去发生了什么）。Agent harness 是模型外围的一切：创建 prompt、执行工具、存储会话、执行护栏……两者合起来，就是我们所说的 agent。"},
+          {"type": "bilingual", "en": "These agents can be quite different from each other. If we choose a small LLM then we can expect worse performance over a frontier model. However, the harness arguably has an equal and perhaps even greater influence on the output.", "zh": "不同 agent 之间差异可以非常大。选小模型，性能预期自然低于前沿模型；但 harness 对输出的影响 arguably 同等、甚至更大。"},
+          {"type": "bilingual", "en": "Some harnesses are small. Some use many tools. Some have fewer guardrails. Some have more connectors. Etc. Once we look inside the harness, we can see many differences between frameworks, especially regarding their scale:", "zh": "有的 harness 很小，有的工具很多，有的护栏更少，有的连接器更多……打开 harness 往里看，框架间差异很多，尤其在规模上："},
+          {"type": "image", "src": "assets/codebase-size.png", "alt": "True-area codebase comparison of core harness lines versus full repository lines", "caption": "按真实面积对比核心 harness 代码行数与完整仓库行数。"},
+          {"type": "bilingual", "en": "On the left, we start with the TinyAgent, an educational framework that essentially shows you what it means to build a harness by yourself. It’s small because it has to fit in the book ;)", "zh": "最左边是 TinyAgent——一个教学框架，基本展示了「自己从零搭 harness」意味着什么。它很小，因为它要装进书里。"},
+          {"type": "bilingual", "en": "Production-grade frameworks are quite a bit bigger to handle things like guardrails, states over multiple sessions, more complex memory systems, etc. Pi and OpenCode have a decently sized codebase whereas especially OpenClaw is quite hefty. Note that I differentiate here between the core app and whatever plugins/extensions a framework might have.", "zh": "生产级框架明显更大，要处理护栏、跨会话状态、更复杂的记忆系统等。Pi 与 OpenCode 代码库规模适中，OpenClaw 尤其可观。注意这里区分核心应用与框架可能携带的插件/扩展——把它们计入未必公平，但能看出插件给框架加了多少。"},
+          {"type": "bilingual", "en": "Although they are all coding agents, Hermes and OpenClaw focus more on the “personal assistant” use case rather than the other two frameworks. That’s not an easy thing to do which makes their codebases a bit bigger:", "zh": "虽然四个都是编码 agent，Hermes 与 OpenClaw 更侧重「个人助理」场景。这不容易做到，也让它们的代码库更大："},
+          {"type": "bilingual", "en": "As such, all four harnesses share a “Coding” core that can read/edit/execute code. Hermes and OpenClaw have an additional “Personal Assistant” layer that allows for chat connectors (like Slack), personal memory, scheduled wake-ups, etc.", "zh": "四个 harness 共享一个可读取/编辑/执行代码的「编码」核心；Hermes 与 OpenClaw 多一层「个人助理」：聊天连接器（如 Slack）、个人记忆、定时唤醒等。"},
+          {"type": "bilingual", "en": "This increase in complexity of their codebases allows me to nicely build up from small (TinyAgent) all the way to complex (OpenClaw) one step at a time.", "zh": "代码库复杂度逐级上升，正好让我从最小（TinyAgent）到最复杂（OpenClaw）一步步展开。"},
+          {"type": "bilingual", "en": "So... let’s explore each framework starting with our tiny baseline to understand the fundamental components of an agent harness that turns the LLM into an agent.", "zh": "那么，让我们从这个小基线出发，逐个框架探索把 LLM 变成 agent 的 agent harness 基本组件。"}
+        ]
+      },
+      {
+        "id": "og-3",
+        "group": "TinyAgent · 教学级基线",
+        "rows": [
+          {"type": "bilingual", "en": "In the book (and all code is of course open-source), we create a TinyAgent entirely from scratch in Python. TinyAgent is the harness that converts a local Gemma 4 model into an agent. Compared to the other four frameworks, this is not meant for production but is purely educational. It only has around 600 lines of code to demonstrate what the core of the loop looks like.", "zh": "书中（代码全部开源）我们用 Python 从零实现 TinyAgent：把本地 Gemma 4 模型变成 agent 的 harness。它不面向生产，纯为教学，约 600 行代码，用来展示循环核心长什么样。"},
+          {"type": "image", "src": "assets/meet-tinyagent.jpg", "alt": "Meet TinyAgent: six chapter-mapped Python modules composing a 600-line baseline agent", "caption": "认识 TinyAgent：六个对应章节的 Python 模块组成 600 行的基线 agent。"},
+          {"type": "bilingual", "en": "It has a number of small modules that connect the TinyAgent to different chapters, like LLM(), Memory(), Tools(), and more. Together, they form the most minimal agent we could think of with no server, chat connectors, or anything else fancy ;)", "zh": "它由若干小模块组成，把 TinyAgent 连接到不同章节（LLM()、Memory()、Tools() 等）。合起来构成我们能想到的最小 agent：没有服务器、聊天连接器，没有任何花哨的东西。"},
+          {"type": "bilingual", "en": "Inside that tiny codebase, the core loop that is being used is called Reason and Act or ReAct. Although it seems like an “old” technique (2022!), it is the loop that is still being used in every framework that we talk about in this guide. Instead of answering in one pass, ReAct instructs the model to go through loops of reasoning, acting, and observing.", "zh": "这个迷你代码库里的核心循环叫 Reason and Act（ReAct）。它看着像「老」技术（2022 年！），但本文讲到的每个框架用的都是这个循环。ReAct 不是一次性作答，而是让模型循环地推理、行动、观察。"},
+          {"type": "image", "src": "assets/react-cycle.jpg", "alt": "The ReAct cycle looping between reasoning traces, tool Actions, the Environment, and Observations", "caption": "ReAct 循环：在推理轨迹、工具动作、环境与观察之间循环。"},
+          {"type": "bilingual", "en": "At every single loop the model first reasons about what it should do next, then it executes that particular action, and finally observes the consequence of taking that action. This repeats until the model decides it has gathered enough information to answer the question. Modern reasoning LLMs are trained specifically for this pattern and will use specific tokens to indicate when to reason, call a tool, and stop.", "zh": "每一圈：模型先推理下一步该做什么，然后执行那个动作，最后观察这个动作的后果。如此反复，直到模型判断信息足够、可以回答。现代推理 LLM 就是为这个模式专门训练的，会用特定 token 标记何时推理、何时调工具、何时停止。"},
+          {"type": "bilingual", "en": "Let’s visualize these steps by mapping it onto the core loop of TinyAgent. At each step, it will: Reason: The model will think about the next best step to take. · Call a tool: It will output a tool call that the harness will execute. · Observe: Add the output of the tool call to its memory.", "zh": "把这些步骤映射到 TinyAgent 的核心循环上：推理——模型思考下一步最优动作；调用工具——输出一个工具调用，由 harness 执行；观察——把工具调用的输出加入记忆。"},
+          {"type": "bilingual", "en": "This core loop in TinyAgent actually fits in fewer than twenty lines of Python:", "zh": "TinyAgent 的这个核心循环，实际上不到二十行 Python："},
+          {"type": "code", "language": "python", "code": "def _step(self) -> str | None:\n    response = self.llm.generate(\n        self.memory.get_messages(), tools=self.tools.schemas\n    )\n    self.memory.add(\n        \"assistant\", response.content, tool_call=response.tool_call\n    )\n    if self.tools.is_done(response):\n        return response.content\n\n    result = self.tools.execute(response)\n    role, observation = self.tools.observation(result)\n    self.memory.add(role, observation)\n    return None"},
+          {"type": "bilingual", "en": "And that is more than enough to build a working educational agent!", "zh": "仅此而已，就足以搭出一个可用的教学 agent。"}
+        ]
+      },
+      {
+        "id": "og-4",
+        "group": "Pi · 极简与掌控",
+        "rows": [
+          {"type": "bilingual", "en": "Pi has a great philosophy: “Pi is a minimal, extensible agent harness that you can make your own.” It is the first production-grade harness in our comparison with a bit more than 100K lines of code. It runs in your terminal with no server and just four default tools (read, write, edit, and bash).", "zh": "Pi 有一套好哲学：「Pi 是一个最小、可扩展、可以由你自己定义的 agent harness。」它是本文第一个生产级 harness，代码量略超 10 万行，在终端中运行、无服务器，默认只有四个工具（read、write、edit、bash）。"},
+          {"type": "image", "src": "assets/meet-pi.png", "alt": "Meet pi: minimal terminal coding harness with four default tools, JSONL session tree, and mid-run steering", "caption": "认识 Pi：极简终端编码 harness，四个默认工具、JSONL 会话树、运行中转向。"},
+          {"type": "bilingual", "en": "Compared to TinyAgent, it adds better compaction, specific tools, can be steered during a run, and more!", "zh": "相比 TinyAgent，它加了更好的 compaction、专用工具、运行中可转向等能力。"},
+          {"type": "bilingual", "en": "Coding sessions will eventually reach context limits as it goes through large codebases, does research, writes code itself, etc. Rather than dropping old turns, Pi uses a technique called compaction. In Pi, when the context window fills up to 184k tokens, its conversation history is compacted.", "zh": "编码会话迟早会撞上上下文上限——翻大代码库、做研究、自己写代码，都会不断堆高。Pi 不靠丢弃旧轮次，而用一种叫 compaction 的技术：当上下文窗口填到 184k token，它的对话历史就被压缩。"},
+          {"type": "bilingual", "en": "During compaction older turns are put through an LLM to summarize its history. Meanwhile, the most recent 20k tokens stay exactly the same so the model has an accurate understanding of what it was doing.", "zh": "压缩时，较早的轮次交给 LLM 生成历史摘要；同时最近 20k token 保持原样，让模型对「刚才在做什么」保持准确理解。"},
+          {"type": "image", "src": "assets/pi-compaction.png", "alt": "Context compaction summarizing older turns 1 to 38 while keeping recent turns 39 and 40 verbatim", "caption": "上下文压缩：第 1–38 轮被摘要，第 39、40 轮原样保留。"},
+          {"type": "bilingual", "en": "Even if we were to add compaction to TinyAgent, it does not save its conversation. So when we close the terminal, the entire conversation is gone. In contrast, Pi writes each turn to JSONL linked through id and parent pointers:", "zh": "就算给 TinyAgent 加上 compaction，它也不保存对话——关掉终端，整个会话就没了。相比之下，Pi 把每一轮写成 JSONL 行，用 id 与 parent 指针串联："},
+          {"type": "image", "src": "assets/pi-jsonl-tree.png", "alt": "Comparing TinyAgent's Python messages list in RAM against pi's append-only session.jsonl rows and branching tree", "caption": "TinyAgent 的内存 messages 列表 vs Pi 的追加式 session.jsonl 行与分支树。"},
+          {"type": "bilingual", "en": "A huge benefit of this system is that you can easily revert an earlier turn in the conversation and create a new branch. Much like you would do with git!", "zh": "这套系统的一个巨大好处：可以轻松回退到较早的某一轮并创建新分支——就像用 git 一样。"},
+          {"type": "bilingual", "en": "Tools are arguably one of the most important components of an agent. They typically target an agent’s capability of writing, editing, and creating files. In TinyAgent we gave it tools to write entire files. However, when you only want to update a single line of code, you would have to rewrite the whole file. In contrast, Pi has an edit tool that allows it to update a very specific line which significantly reduces the amount of writing the model has to do.", "zh": "工具 arguably 是 agent 最重要的组件之一，通常针对写、改、建文件的能力。TinyAgent 给的是写整文件的工具：只想改一行，就得重写整个文件。Pi 则有 edit 工具，可以只更新非常具体的行，大幅减少模型的写量。"},
+          {"type": "bilingual", "en": "The Pi harness also allows for a better handling of logging information. If you were to run a pytest for instance, you might get back a very large logfile (e.g., pytest.log). With Pi, all that information will be stored locally and only the last 2,000 lines plus the file path are given back to the model.", "zh": "Pi 对日志信息的处理也更好。比如跑一次 pytest，可能回传一个很大的日志文件（如 pytest.log）；在 Pi 里，这些信息全部存到本地，只把最后 2,000 行加文件路径交回给模型。"},
+          {"type": "bilingual", "en": "Since test failures can usually be found at the end of the trace, the model can still see the error and search pytest.log when needed with Agentic RAG. As such, both explicit tools that the model can use (e.g., edit) and the harness tools (e.g., truncating logs) are important components of the agentic harness.", "zh": "测试失败通常出现在日志末尾，模型仍能看到报错，需要时再用 Agentic RAG 检索 pytest.log。因此，模型可显式使用的工具（如 edit）与 harness 自身的工具（如截断日志）都是 agentic harness 的重要组成部分。"},
+          {"type": "bilingual", "en": "Finally, Pi has another interesting capability we can explore, namely steering it while it is running! This means that while the model is running you can steer it by querying the model and it will continue. The way it does that is by running independent tools in parallel and right before it gives that output back to the LLM, it injects the query.", "zh": "最后，Pi 还有一个值得玩味的能力：在它运行途中转向它。模型运行中你随时可以注入一条消息，它会继续跑下去。实现方式是并行执行相互独立的工具，在把结果交回 LLM 之前插入你的消息——模型看到工具输出时会察觉用户有话要补充。"},
+          {"type": "image", "src": "assets/pi-steering.png", "alt": "pi executing parallel tool calls with mid-run steer injection and post-turn followUp queueing", "caption": "Pi 并行执行工具调用：运行中注入 steer，轮次结束后排队 followUp。"},
+          {"type": "bilingual", "en": "We essentially have two types of messages, a steer message that redirects the next LLM call and a follow-up message that waits until the model is completely done.", "zh": "本质上有两类消息：steer 消息重定向下一次 LLM 调用；follow-up 消息则等到模型彻底完成之后才处理。"},
+          {"type": "bilingual", "en": "In Pi’s engine (agent-loop.ts#L294-L308), that split takes only a couple of lines:", "zh": "在 Pi 的引擎（agent-loop.ts#L294-L308）里，这个分支只差寥寥几行："},
+          {"type": "code", "language": "ts", "code": "while (hasMoreToolCalls || pendingMessages.length > 0) {\n  // ... run turn and execute tools ...\n  explicitContinuation = decision?.action === \"continue\";\n  pendingMessages = (await config.getSteeringMessages?.()) || [];\n  if (hasMoreToolCalls || pendingMessages.length > 0) {\n    explicitContinuation = false;\n  }\n}\n\n// Agent would stop here. Check for follow-up messages.\nconst followUp = (await config.getFollowUpMessages?.()) || [];\nif (followUp.length > 0) {\n  explicitContinuation = false;\n  pendingMessages = followUp;\n  continue;\n}"},
+          {"type": "bilingual", "en": "getSteeringMessages() runs inside the active inner loop, while getFollowUpMessages() waits until the agent would otherwise stop. All four production harnesses adopt compaction, surgical edits, and truncation from this baseline. Next, let’s see how OpenCode decouples this loop from the terminal.", "zh": "getSteeringMessages() 在活动内循环里运行，getFollowUpMessages() 则等 agent 本要停止时才介入。四个生产级 harness 都从这个基线继承了 compaction、surgical 编辑与截断。接下来看 OpenCode 如何把这个循环与终端解耦。"}
+        ]
+      },
+      {
+        "id": "og-5",
+        "group": "OpenCode · 解耦与委托",
+        "rows": [
+          {"type": "bilingual", "en": "OpenCode’s codebase is roughly the same size as that of Pi but it adds an HTTP server in front of the agent such that various clients (terminal, desktop, etc.) share one SQLite session.", "zh": "OpenCode 的代码库规模与 Pi 大致相同，但它在 agent 前面加了一个 HTTP 服务器，让不同客户端（终端、桌面等）共享同一个 SQLite 会话。"},
+          {"type": "image", "src": "assets/meet-opencode.png", "alt": "Meet OpenCode: client-server coding harness with shared HTTP server, SQLite database, and Plan/Build rules", "caption": "认识 OpenCode：客户端-服务器编码 harness，共享 HTTP 服务器、SQLite 数据库与 Plan/Build 规则。"},
+          {"type": "bilingual", "en": "Compared to Pi, OpenCode introduces that shared server, a SQLite database for tracking sessions, a special Code Mode with subagents, and more!", "zh": "相比 Pi，OpenCode 引入了共享服务器、用于跟踪会话的 SQLite 数据库、带子 agent 的 Code Mode 等特性。"},
+          {"type": "bilingual", "en": "If we close Pi’s terminal, the loop will stop as everything is being executed in it. With OpenCode, it decouples this behavior by writing all of its traces to a database (e.g., opencode.db). This means that if you close the terminal, you can continue the process with the web app.", "zh": "关掉 Pi 的终端，循环就停了，因为一切都跑在终端里。OpenCode 把所有 trace 写进数据库（如 opencode.db）来解耦这一行为：关掉终端，还能用 web 应用继续。"},
+          {"type": "bilingual", "en": "On every step, the server reads the session history from the database, runs one pass of the model, and saves that new information to be queried in the next step. That next step can be run from anywhere.", "zh": "每一步，服务器从数据库读取会话历史、跑一轮模型，再把新信息存回库供下一步查询。而「下一步」可以在任何地方执行。"},
+          {"type": "bilingual", "en": "When an agent has to face complex use cases it might need to run several tools in the right order. With simpler harnesses, that would mean that the LLM runs one tool per turn and waits for the output of each tool before calling the next one.", "zh": "agent 面对复杂用例时，往往需要按正确顺序跑多个工具。在更简单的 harness 里，这意味着 LLM 每轮只跑一个工具、拿到输出才调用下一个。"},
+          {"type": "bilingual", "en": "OpenCode does it a bit differently and uses something they call the Code Mode. Essentially, this mode allows the LLM to write one short script that chains those calls. Instead of having to execute tools one per step, it now calls them all at once and only sees the output when they are all finished.", "zh": "OpenCode 的做法不同，用他们称之为 Code Mode 的机制：让 LLM 写一段短脚本把这些调用串起来。不再每步一个工具，而是一次全部调用，全部跑完才看输出。"},
+          {"type": "image", "src": "assets/opencode-codemode.png", "alt": "Comparing a standard three-turn JSON tool ping-pong against OpenCode's single-call Code Mode script", "caption": "标准三轮 JSON 工具乒乓 vs OpenCode 单次调用的 Code Mode 脚本。"},
+          {"type": "bilingual", "en": "This Code Mode is a nice example of a methodology called CodeAct. CodeAct is a pattern where a model writes executable code (for instance Python) to orchestrate its list of tool calls. With how capable these models are becoming, we can leave it to them to write their own scripts. As such, they can leverage it not only to orchestrate multiple tool calls, but create new ones as well!", "zh": "Code Mode 是 CodeAct 方法论的一个好例子：模型写可执行代码（例如 Python）来编排一串工具调用。如今模型能力越来越强，可以放手让它们自己写脚本——不仅能编排多个工具调用，还能创造新的组合。"},
+          {"type": "bilingual", "en": "Something interesting I noticed while going through the codebase was how it handled its planning mode. I was expecting some sort of specialized or complex planning architecture. Instead, they used a rather simple but elegant way of switching between Build Mode and Plan Mode.", "zh": "翻代码库时注意到一个有意思的点：它的规划模式。原以为是某种专门或复杂的规划架构，结果他们用的是相当简单却优雅的方式——在 Build Mode 与 Plan Mode 之间切换。"},
+          {"type": "bilingual", "en": "In this method, the agent loop stays identical and nothing changes. It is still the same ReAct-like loop we have seen before. However, when you switch to the Plan Mode, the harness blocks the edit tool for everything except plan.md. That limitation steers the model to focus on planning. It cannot do anything else anyway!", "zh": "这种方法里 agent 循环完全不变，还是之前那个 ReAct 式循环。切到 Plan Mode 时，harness 把 edit 工具对除 plan.md 以外的一切都锁住——这个限制逼着模型专注规划，反正它也做不了别的。"},
+          {"type": "bilingual", "en": "When you switch to Build Mode, the edit tool can edit your selected files again.", "zh": "切回 Build Mode，edit 工具又能改你选定的文件了。"},
+          {"type": "image", "src": "assets/opencode-planning.png", "alt": "OpenCode switching between Build mode and Plan mode by changing one permission rule on the same agent loop", "caption": "OpenCode 在同一个 agent 循环上靠修改一条权限规则切换 Build / Plan 模式。"},
+          {"type": "bilingual", "en": "These simple tricks feel like a nice example of the direction we are headed in. As LLMs are becoming more and more capable, there is less need to create these complicated systems.", "zh": "这些简单技巧很好地预示了方向：LLM 越来越强，就越不需要造那些复杂的系统。"},
+          {"type": "bilingual", "en": "Compaction is a great technique to manage large traces that take up too much space from the model’s context window. However, it is not a perfect technique. Let’s say you want the agent to explore a new repository to find a specific function. The agent might use thousands of tokens just to find that specific function. Although compaction can then be run to reduce its conversation history, it is a rather inefficient technique!", "zh": "compaction 是管理大 trace 的好技术，但并不完美。比如让 agent 探索一个新仓库找某个函数，它可能花掉几千 token 才找到。之后虽然可以跑 compaction 缩减历史，但过程相当低效。"},
+          {"type": "bilingual", "en": "OpenCode has a more efficient way of performing compression: use subagents! Whenever the model has to execute read-like tasks (read, grep, glob), it asks a subagent to do that instead. The subagent will perform the task, fill up its context window, but only give back a summary of the things it has done:", "zh": "OpenCode 有更高效的压缩方式：用子 agent！模型要执行读类任务（read、grep、glob）时，就交给子 agent。子 agent 完成任务、填满自己的上下文窗口，但只交回一份「做了什么」的摘要："},
+          {"type": "image", "src": "assets/opencode-subagent.png", "alt": "OpenCode spawning an isolated read-only subagent that absorbs 40k tokens across 25 files and returns a ~200-token summary", "caption": "OpenCode 派生一个隔离的只读子 agent：吸收 25 个文件共 40k token，只交回约 200 token 的摘要。"},
+          {"type": "bilingual", "en": "This turns a large context window into a summary that the main agent can leverage. All of the search the subagent did is essentially thrown out. This is another nice example of using simple techniques to prevent bigger problems. Spin up a subagent to handle a task and throw away its context window to prevent noise from entering the main agent.", "zh": "一个大上下文窗口就这样变成主 agent 可用的摘要，子 agent 做过的全部搜索实际上都被丢掉。这又是一个「用简单技术预防大问题」的例子：起个子 agent 处理任务，丢弃它的上下文，防止噪声进入主 agent。"}
+        ]
+      },
+      {
+        "id": "og-6",
+        "group": "Hermes · 个人助理层",
+        "rows": [
+          {"type": "bilingual", "en": "Hermes is already a much bigger framework mostly because of one reason: it adds a Personal Assistant layer that allows it to go beyond coding. As a result, it has integration with various chat apps (like Slack and WhatsApp), more tools (> 50), and has a large variety of skills (>50) you can use.", "zh": "Hermes 已经大出很多，主要原因就一个：它加了个人助理层，让它能超越编码。结果是集成了各类聊天应用（如 Slack、WhatsApp）、50 多个工具，以及 50 多种可用的技能。"},
+          {"type": "image", "src": "assets/meet-hermes.png", "alt": "Meet Hermes Agent: Personal Assistant layer additions including gateway, 58 self-learning skills, approval LLM, and 7 backends", "caption": "认识 Hermes：个人助理层的新增件——网关、58 个自学习技能、审批 LLM 与 7 个后端。"},
+          {"type": "bilingual", "en": "Compared with coding-only harnesses, Hermes adds a multi-chat gateway, self-learning skills, an approval judge and parallel workers inside, and several pluggable sandbox backends.", "zh": "与纯编码 harness 相比，Hermes 多了多聊天网关、自学习技能、内置的审批裁判与并行 worker，以及若干可插拔的沙箱后端。"},
+          {"type": "bilingual", "en": "Memory in a primarily coding harness versus a personal assistant has to be a bit different. With coding, an AGENTS.md is typically enough and will get you there most of the way. A harness to create a personal assistant has to go beyond that and often requires learning your preferences.", "zh": "以编码为主的 harness 与个人助理的记忆设计必然不同。编码场景里，一个 AGENTS.md 通常就够走大半程；要做个人助理，就必须更进一步，通常需要学习你的偏好。"},
+          {"type": "bilingual", "en": "Hermes is a great example of how you can approach personalization by using markdown files. It has a USER.md and MEMORY.md that the agent can write to and update what it knows about you and your preferences.", "zh": "Hermes 展示了如何用 Markdown 文件做个性化：它有 USER.md 与 MEMORY.md，agent 可以向里写、更新它对你的了解与你的偏好。"},
+          {"type": "bilingual", "en": "These markdown files contain different types of ever-changing information: MEMORY.md: Environment facts, project structures, tooling quirks, and technical lessons the agent discovered. · USER.md: Facts about the user, like their role, communication style, workflow habits, and preferences (for example, always using pytest).", "zh": "这些 Markdown 文件装着不同类别、持续变化的信息：MEMORY.md——环境事实、项目结构、工具怪癖与 agent 发现的技术教训；USER.md——关于用户的事实，如角色、沟通风格、工作流习惯与偏好（例如总是用 pytest）。"},
+          {"type": "bilingual", "en": "As such, there is a split between the technical environment and structure (MEMORY.md) and the user (USER.md). This modularity allows the model to easily differentiate between project information and user preferences.", "zh": "于是形成了技术环境与结构（MEMORY.md）和用户（USER.md）的分层。这种模块化让模型可以轻松区分项目信息与用户偏好。"},
+          {"type": "bilingual", "en": "Hermes has more than 50 skills baked in for various purposes: Productivity: obsidian, notion, google-workspace, etc. · Software: github-pr-workflow, test-driven-development, docker-management, etc. · Security: 1password, oss-forensics, etc. · External agents: claude-code, codex, etc.", "zh": "Hermes 内置 50 多个技能，覆盖各种用途：效率类（obsidian、notion、google-workspace 等）、软件类（github-pr-workflow、test-driven-development、docker-management 等）、安全类（1password、oss-forensics 等）、外部 agent 类（claude-code、codex 等）。"},
+          {"type": "bilingual", "en": "These skills are all bundled with Hermes and easily allow it to do a wide variety of tasks without the user needing to install many different skills themselves. As is typical for skills, Hermes only loads in their header to understand which skills are accessible. When the agent needs to read the full skill, it can use the skill_view(\"...\") tool to selectively load skills.", "zh": "这些技能全部随 Hermes 打包，用户无需自己安装一堆技能就能完成大量任务。和技能的一般设计一样，Hermes 只加载它们的头部来了解有哪些技能可用；需要读完整技能时，再用 skill_view(\"...\") 工具选择性加载。"},
+          {"type": "image", "src": "assets/hermes-skills.png", "alt": "Hermes loading only a 30-token YAML skill index on Turn 1 and fetching the 1,200-token instructions only when called", "caption": "Hermes 第一轮只加载约 30 token 的 YAML 技能索引，被调用时才取回约 1,200 token 的完整指令。"},
+          {"type": "bilingual", "en": "When the agent starts working, it only sees the small YAML header with the name and description of a skill.", "zh": "agent 开工时，看到的只是技能名与描述组成的小 YAML 头部。"},
+          {"type": "bilingual", "en": "As shown before, Hermes has a bigger focus on learning flows (and the user) compared to other harnesses. Although MEMORY.md and USER.md are a part of that, what if the agent wants to learn a specific pattern? Dumping all of that information in those markdown files will make them quite noisy. Instead, it simply creates new skills!", "zh": "如前所述，Hermes 比其他 harness 更强调学习（流程与用户）。MEMORY.md 和 USER.md 是其中一环，但如果 agent 想学的是一个具体模式呢？把那些信息全倒进这两个文件会很吵。它的做法是直接创造新技能。"},
+          {"type": "bilingual", "en": "It does so with a review agent that triggers at the end of a session and reviews whether it needs to create a new skill or update an existing one:", "zh": "它用一个 review agent 做到这一点：在会话结束时触发，判断是创建新技能还是更新现有技能。"},
+          {"type": "image", "src": "assets/hermes-skill-learning.png", "alt": "Hermes sending the Final answer immediately while a background Review Agent distills 10+ tool calls into a reusable SKILL.md", "caption": "Hermes 立刻发出最终答案，后台 review agent 把 10+ 次工具调用蒸馏成可复用的 SKILL.md。"},
+          {"type": "bilingual", "en": "The review agent will trigger after a session has called more than 10 tools. When it does, the review agent will look at the entire trace and think about whether it should be compressed into a pattern. For instance, the model could have used 3 tool calls instead of more than 10. Capturing this pattern will make future runs much more efficient.", "zh": "review agent 在一个会话调用了 10 次以上工具后触发。触发时，它审视整条 trace，思考是否值得压缩成一个模式——比如 3 次工具调用其实可以替代 10 次以上。捕捉到这种模式，未来的运行会高效得多。"},
+          {"type": "bilingual", "en": "It’s an interesting approach and seems to combine ideas from Voyager for a growing skill library and Reflexion for reflecting on its own behavior.", "zh": "这是个有意思的做法，看起来融合了 Voyager 的「不断增长的技能库」与 Reflexion 的「反思自身行为」两种思想。"},
+          {"type": "bilingual", "en": "Much like OpenCode, Hermes can spawn subagents to do some of its work for it. However, compared to OpenCode, Hermes can spawn them in parallel and combines the output of these subagents to create a set of summaries for the main agent to look at:", "zh": "和 OpenCode 类似，Hermes 也能派生 subagent 替它干活。但相比 OpenCode，Hermes 可以并行派生，并把这些子 agent 的输出合并成一组摘要，交给主 agent 审阅："},
+          {"type": "image", "src": "assets/hermes-subagents.jpg", "alt": "Hermes Parent Agent delegating auth.py, jwt.py, and tests/ to parallel depth-1 workers that merge into Summaries", "caption": "Hermes 父 agent 把 auth.py、jwt.py 与 tests/ 委派给并行的 depth-1 worker，结果合并为摘要。"},
+          {"type": "bilingual", "en": "These subagents are asked to focus on one particular piece of the puzzle (a single file or a folder) and give back a summary of its results. The summaries are then passed back to the main agent for it to look at.", "zh": "这些子 agent 被要求只盯住拼图的一块（单个文件或文件夹），交回结果摘要；摘要再传回主 agent 供其查看。"},
+          {"type": "bilingual", "en": "Hermes is a great example of the personal assistant layer, but there is always room for even more functionalities. Let’s take a look at the biggest framework, OpenClaw.", "zh": "Hermes 是个人助理层的好范例，但功能永远可以再加。让我们看看最大的那个框架——OpenClaw。"}
+        ]
+      },
+      {
+        "id": "og-7",
+        "group": "OpenClaw · 全天候运行时",
+        "rows": [
+          {"type": "bilingual", "en": "OpenClaw is one of the most well-known harnesses and is definitely the largest framework. A big part of that has to do with the many chat channels, tools, and backends it has to essentially do it all.", "zh": "OpenClaw 是最知名的 harness 之一，也无疑是最大的框架。很大程度上是因为它要「全能」：大量聊天渠道、工具与后端。"},
+          {"type": "image", "src": "assets/meet-openclaw.jpg", "alt": "Meet OpenClaw: always-on gateway with 30+ chat channels, 30m heartbeat, memory flush, and overnight dreaming", "caption": "认识 OpenClaw：always-on 网关，30+ 聊天渠道、30 分钟 heartbeat、memory flush 与夜间做梦。"},
+          {"type": "bilingual", "en": "This harness essentially can do everything the previous harnesses could, with a couple of differences and additional capabilities.", "zh": "这个 harness 基本上能做前面所有 harness 会做的事，外加若干差异与新能力。"},
+          {"type": "bilingual", "en": "Hermes already has a gateway to route chat apps to the LLM. OpenClaw goes a step further with a multi-channel gateway that separates personal chats from group chats, creating a privacy boundary between them.", "zh": "Hermes 已经有把聊天应用路由到 LLM 的网关。OpenClaw 更进一步：多渠道网关把个人聊天与群聊分开，在两者之间建立隐私边界。"},
+          {"type": "bilingual", "en": "It is split into two sessions, the Main Session and the Group Session. The Main Session contains all of your personal direct messages whereas Group Sessions are separate group chats to make sure nothing personal leaks into them.", "zh": "它分成两类会话：Main Session 装所有个人私信；Group Session 是各自独立的群聊，确保没有任何个人信息泄漏进去。"},
+          {"type": "bilingual", "en": "One thing that OpenClaw made famous was the introduction of the heartbeat. A heartbeat is essentially a 30-minute trigger that wakes up the agent and asks it to check if there are new messages and whether it should start a new task.", "zh": "让 OpenClaw 出名的之一是 heartbeat：本质上是一个 30 分钟一次的触发器，唤醒 agent 检查有没有新消息、是否该启动新任务。"},
+          {"type": "bilingual", "en": "If the agent decides there is no need to work on something, it stays quiet. If it sees there is an important e-mail for instance, it can notify the user on one of the chat channels. The rules are captured in HEARTBEAT.md so it knows what to look out for every 30 minutes.", "zh": "agent 判断没事可做就保持安静；看到重要邮件之类，就通过某个聊天渠道通知用户。规则写在 HEARTBEAT.md 里，让它知道每 30 分钟该留意什么。"},
+          {"type": "image", "src": "assets/openclaw-heartbeat.jpg", "alt": "OpenClaw clock timeline comparing a scheduled Cron job against 30-minute silent NO_REPLY Heartbeats reading HEARTBEAT.md and an alert", "caption": "OpenClaw 时间线：定时 cron 任务 vs 每 30 分钟静默（NO_REPLY）的 heartbeat 读取 HEARTBEAT.md，以及一次告警。"},
+          {"type": "bilingual", "en": "In this example, there is a cron-job that starts every morning at 08:00 to create and send a summary of new emails. At 8:30 (the first heartbeat) and 9:00 (the second heartbeat) the agent checks whether an action is needed. If not, nothing happens. At 9:30, an important email comes in and the agent notifies the user.", "zh": "示例中，有一个 cron 任务每天 08:00 启动，生成并发送新邮件摘要。8:30（第一次 heartbeat）与 9:00（第二次）agent 检查是否需要行动；不需要就什么都不发生。9:30 一封重要邮件进来，agent 通知用户。"},
+          {"type": "bilingual", "en": "OpenClaw is meant to be always on. However, as sessions can run for multiple days or even weeks, compaction will eventually remove important information from the traces. Instead, OpenClaw will run something called a memory flush right before compaction, which is a fancy way of saying that it writes the memory to disk:", "zh": "OpenClaw 的定位是全天候在线。但会话可能连续跑好几天甚至几周，compaction 终会把重要信息从 trace 里抹掉。于是 OpenClaw 在 compaction 之前先跑一个叫 memory flush 的步骤——说得好听点，就是把记忆写到磁盘："},
+          {"type": "bilingual", "en": "To query all of that information, OpenClaw uses Agentic RAG to easily be able to query that information when needed. It uses a hybrid variant of RAG which leverages both a classical technique (BM25) and a more modern technique (embeddings):", "zh": "要查询这些信息，OpenClaw 用 Agentic RAG 在需要时随时取回。它用 RAG 的混合变体，同时利用经典技术（BM25）与现代技术（嵌入向量）："},
+          {"type": "bilingual", "en": "It then applies a 30-day recency decay to reduce the relevance of files that are older. Maximal Marginal Relevance (MMR) is used to then de-duplicate and rerank the output. This re-ranked information is then fed to the LLM so that it can be up to date on important information. But that’s not it!", "zh": "随后施加 30 天新近度衰减，降低旧文件的相关性；再用 MMR（最大边际相关性）去重并重排输出。重排后的信息交给 LLM，让它随时掌握重要信息。但还没完。"},
+          {"type": "bilingual", "en": "Daily logs are likely to still accumulate noisy information over weeks. To prevent this from happening, OpenClaw runs a second pass called Scheduled Dreaming:", "zh": "每日日志几周下来仍会积累噪声。为防止这一点，OpenClaw 再跑第二遍：Scheduled Dreaming（定时做梦）："},
+          {"type": "image", "src": "assets/openclaw-dreaming.png", "alt": "OpenClaw overnight scheduled dreaming running Light, Deep, and REM passes to promote daily notes into MEMORY.md", "caption": "OpenClaw 夜间定时做梦：Light、Deep、REM 三遍，把每日笔记晋升进 MEMORY.md。"},
+          {"type": "bilingual", "en": "Every night, the agent will go through three stages of “sleep”, namely light, deep, and REM. The agent will score the daily logs as we’ve seen before (light), search for and extract important facts (deep), and finally save that into its long-term memory, namely MEMORY.md (REM).", "zh": "每晚，agent 经历三阶段「睡眠」：浅睡（light）、深睡（deep）与 REM。它给日志打分（light），搜索并提取重要事实（deep），最后写入长期记忆——即 MEMORY.md（REM）。"},
+          {"type": "bilingual", "en": "I like how the framework tries to mimic what we are doing. Since the user is sleeping anyway, why not take that opportunity to consolidate what happened during the day?", "zh": "我喜欢这个框架试图模仿我们行为的设计。反正用户在睡觉，何不趁这个机会把一天发生的事情整理巩固？"}
+        ]
+      },
+      {
+        "id": "og-8",
+        "group": "Comparing Harnesses · 横向对比",
+        "rows": [
+          {"type": "bilingual", "en": "To end this guide, I thought it would be nice to put these harnesses side-by-side and see where they differ, starting with the system prompt. Before you type a single word, every harness already fills part of the context window with system instructions, workspace files, and tool schemas.", "zh": "收尾前，把这些 harness 并排放在一起，看看它们差异在哪，从系统提示词开始。你还没敲一个字，每个 harness 就已经用系统指令、工作区文件与工具 schema 填了上下文窗口的一部分。"},
+          {"type": "bilingual", "en": "Hermes and OpenClaw are quite interesting to see. They spend almost the same amount of tokens but for very different reasons. Hermes focuses on tool schemas (21 default tools) while OpenClaw exposes only 7 core tools by default and focuses on workspace files (SOUL.md, MEMORY.md, rules).", "zh": "Hermes 与 OpenClaw 很有意思：两者花掉的 token 几乎一样多，理由却完全不同——Hermes 重工具 schema（21 个默认工具），OpenClaw 默认只暴露 7 个核心工具，把预算给工作区文件（SOUL.md、MEMORY.md、规则）。"},
+          {"type": "bilingual", "en": "Then, when a session grows toward a given context window, each harness uses a different compaction mechanism: Hermes compacts relatively early compared to all other harnesses, whereas OpenClaw also saves much of its context to daily logs for tracking purposes.", "zh": "当会话逼近某个上下文窗口时，每个 harness 用不同的压缩机制：Hermes 比其他 harness 压得都早，OpenClaw 则把大量上下文同时存进每日日志以便追踪。"},
+          {"type": "bilingual", "en": "Finally, we can compare how all five harnesses manage session storage, durable files, and cross-session recall side-by-side: You can see how memory evolves as harnesses become more complex. It’s interesting to see, for instance, OpenCode using a database to track its sessions whereas OpenClaw saves daily files.", "zh": "最后并排对比五个 harness 如何管理会话存储、持久文件与跨会话召回。能看到记忆随 harness 复杂度如何演化：例如 OpenCode 用数据库跟踪会话，OpenClaw 存每日文件。"},
+          {"type": "bilingual", "en": "It just shows you how much different harnesses can be! Choosing one though isn’t all that straightforward. It very much depends on what you are looking for. Here’s an overview of some of the considerations:", "zh": "这就说明 harness 之间能差多远。但选哪一个并不简单，非常取决于你要什么。以下是部分考量："},
+          {"type": "image", "src": "assets/compare-summary.png", "alt": "Summary table of best-fit use cases and primary trade-offs across all five open-source harnesses", "caption": "五个开源 harness 的最佳适配场景与主要权衡总表。"}
+        ]
+      },
+      {
+        "id": "og-9",
+        "group": "Complete Anatomy · 完整解剖与结论",
+        "rows": [
+          {"type": "bilingual", "en": "Jay and I spent quite a bit of time making sure there is this one overarching idea of what an agent is. So when you use that and connect it back to everything we discussed here, we can create a nice overview of some of the principles in the context of the harness:", "zh": "我和 Jay 花了相当多时间确保「什么是 agent」有一个统摄性概念。把它和这里讨论的一切接上，就能得到 harness 语境下若干原则的一张总览图："},
+          {"type": "image", "src": "assets/complete-anatomy.png", "alt": "Complete anatomy of an agent harness mapping Interfaces (Ch 10), Multi-Agent (Ch 8), Memory (Ch 4), Tools (Ch 5), and Planning (Ch 6) back onto the book anchor", "caption": "Agent harness 完整解剖：把 Interfaces（第 10 章）、Multi-Agent（第 8 章）、Memory（第 4 章）、Tools（第 5 章）与 Planning（第 6 章）映射回书的锚点。"},
+          {"type": "bilingual", "en": "The LLM is at the center of the harness but the harness does not alter it. Instead, it is everything around the LLM that turns it from a great chatbot into something that interacts with the world.", "zh": "LLM 位于 harness 的中心，但 harness 并不改变它。是 LLM 周围的一切，把它从一个出色的聊天机器人变成能与世界交互的东西。"},
+          {"type": "bilingual", "en": "It’s quite beautiful to see how the world of AI changed in the last couple of years: \"From words to actions and from LLMs to agents.\"", "zh": "看着 AI 世界这两年的变化，挺美的：「从词语到行动，从 LLM 到 agent」。"},
+          {"type": "bilingual", "en": "This ends our visual journey through open-source agent harnesses! Hopefully, seeing these frameworks side-by-side gives you a clear mental map when choosing a harness or even designing your own. If you want to build these foundations from scratch with full code and hundreds more visuals, check out our book An Illustrated Guide to AI Agents.", "zh": "至此，这段开源 agent harness 的可视化旅程结束。希望并排看这些框架，能给你选 harness 甚至设计自己的 harness 时一张清晰的认知地图。如果想从零搭这些地基、配完整代码与数百张图，看看我们的书《An Illustrated Guide to AI Agents》。"},
+          {"type": "image", "src": "assets/book-cover.jpg", "alt": "Cover of An Illustrated Guide to AI Agents, showing a leaping dolphin", "caption": "《An Illustrated Guide to AI Agents》封面，一只跃起的海豚。"},
+          {"type": "bilingual", "en": "Official website of the book. You can order the book on Amazon. All code is uploaded to GitHub.", "zh": "书的官网。可在 Amazon 订购。全部代码已上传 GitHub。"}
+        ]
+      }
+    ]
+  },
+  "footer": {
+    "sourceUrl": "https://newsletter.maartengrootendorst.com/p/a-visual-guide-to-agent-harnesses",
+    "sourceText": "A Visual Guide to Agent Harnesses"
+  },
+  "glossary": {
+    "groupDesc": {
+      "B1": "入门进阶 · 文章高频通用词",
+      "B2": "中级 · 工程语境常用",
+      "C1": "高级 · 抽象论证与机制描述",
+      "C2": "精通 · 高阶表达与隐喻",
+      "术语": "文章相关专有名词 · Agent harness / 上下文管理 / 记忆系统"
+    },
+    "dict": {
+      "harness": {"w": "harness", "ipa": "/ˈhɑːrnɪs/", "pos": "n.", "level": "术语", "def": "Agent harness：LLM 外围的软件层，负责创建 prompt、执行工具、存储会话、执行护栏，把模型输出转化为行动。", "eg": "The agent harness converts tokens into actions.", "egzh": "Agent harness 把 token 转化为行动。"},
+      "llm": {"w": "LLM", "ipa": "/ˌel el ˈem/", "pos": "术语", "level": "术语", "def": "大语言模型；本文中作为可插拔的推理核心，被 harness 包裹后成为 agent。", "eg": "We place the exact same LLM inside each harness.", "egzh": "我们把完全相同的 LLM 放进每个 harness。"},
+      "react": {"w": "ReAct", "ipa": "", "pos": "术语", "level": "术语", "def": "Reason and Act 循环：模型循环地推理、调用工具、观察结果，直到信息足够作答。2022 年提出，仍是各框架的核心循环。", "eg": "ReAct instructs the model to go through loops of reasoning, acting, and observing.", "egzh": "ReAct 让模型循环地推理、行动、观察。"},
+      "compaction": {"w": "compaction", "ipa": "/ˌkɒmpækˈʃən/", "pos": "术语", "level": "术语", "def": "上下文压缩：当上下文窗口接近上限时，把较早的对话轮次交给 LLM 摘要，保留最近部分原样。", "eg": "When the context window fills up to 184k tokens, its conversation history is compacted.", "egzh": "上下文窗口填到 184k token 时，对话历史就被压缩。"},
+      "jsonl": {"w": "JSONL", "ipa": "/ˈdʒeɪsən el/", "pos": "术语", "level": "术语", "def": "JSON Lines：每行一个 JSON 对象；Pi 用它以 id/parent 指针追加式存储会话轮次，支持回退与分支。", "eg": "Pi writes each turn to JSONL linked through id and parent pointers.", "egzh": "Pi 把每一轮写成 JSONL，用 id 与 parent 指针串联。"},
+      "steering": {"w": "steering", "ipa": "/ˈstɪərɪŋ/", "pos": "术语", "level": "术语", "def": "运行中转向：模型执行工具期间注入用户消息，重定向下一次 LLM 调用。", "eg": "Pi can be steered while it is running.", "egzh": "Pi 在运行中可被转向。"},
+      "follow-up": {"w": "follow-up", "ipa": "/ˈfɒloʊ ʌp/", "pos": "n.", "level": "B1", "def": "后续消息：排队等待模型彻底完成之后才交给 agent 处理的消息类型。", "eg": "A follow-up message waits until the model is completely done.", "egzh": "follow-up 消息等到模型彻底完成后才处理。"},
+      "code_mode": {"w": "Code Mode", "ipa": "", "pos": "术语", "level": "术语", "def": "OpenCode 的模式：让 LLM 写一段短脚本批量串联工具调用，全部执行完才看输出；是 CodeAct 模式的实例。", "eg": "Code Mode allows the LLM to write one short script that chains those calls.", "egzh": "Code Mode 让 LLM 写一段短脚本把这些调用串起来。"},
+      "codeact": {"w": "CodeAct", "ipa": "", "pos": "术语", "level": "术语", "def": "一种方法学：模型写可执行代码（如 Python）来编排工具调用，甚至创造新的工具组合。", "eg": "CodeAct is a pattern where a model writes executable code to orchestrate its list of tool calls.", "egzh": "CodeAct 是模型写可执行代码来编排工具调用的模式。"},
+      "subagent": {"w": "subagent", "ipa": "/ˈsʌb eɪdʒənt/", "pos": "术语", "level": "术语", "def": "子 agent：由主 agent 派生、拥有独立上下文窗口的小 agent；完成任务后只交回摘要，把大上下文「吸收」掉。", "eg": "It asks a subagent to do that instead.", "egzh": "它把任务交给子 agent 去做。"},
+      "sqlite": {"w": "SQLite", "ipa": "/ˈes kwiː ˈliːt/", "pos": "术语", "level": "术语", "def": "轻量级嵌入式数据库；OpenCode 用它共享会话并跟踪 trace，关掉终端也能继续。", "eg": "Various clients share one SQLite session.", "egzh": "各客户端共享同一个 SQLite 会话。"},
+      "plan_mode": {"w": "Plan Mode", "ipa": "", "pos": "术语", "level": "术语", "def": "OpenCode 的规划模式：agent 循环不变，只是把 edit 工具锁到只剩 plan.md，逼模型专注规划。", "eg": "The harness blocks the edit tool for everything except plan.md.", "egzh": "harness 把 edit 工具锁到只剩 plan.md。"},
+      "build_mode": {"w": "Build Mode", "ipa": "", "pos": "术语", "level": "术语", "def": "OpenCode 的构建模式：重新放行对选定文件的编辑，让模型动手实现。", "eg": "The edit tool can edit your selected files again.", "egzh": "edit 工具又能改你选定的文件了。"},
+      "personal_assistant": {"w": "personal assistant", "ipa": "", "pos": "术语", "level": "术语", "def": "个人助理场景：在编码核心之上叠加聊天连接器、个人记忆、定时唤醒等能力。", "eg": "Hermes and OpenClaw focus more on the personal assistant use case.", "egzh": "Hermes 与 OpenClaw 更侧重个人助理场景。"},
+      "gateway": {"w": "gateway", "ipa": "/ˈɡeɪtweɪ/", "pos": "n.", "level": "B1", "def": "网关：把多个聊天应用路由到 LLM 的入口层；OpenClaw 的多渠道网关还隔离个人与群聊会话。", "eg": "OpenClaw goes a step further with a multi-channel gateway.", "egzh": "OpenClaw 用多渠道网关更进一步。"},
+      "heartbeat": {"w": "heartbeat", "ipa": "/ˈhɑːrtbiːt/", "pos": "n.", "level": "B1", "def": "心跳：OpenClaw 每 30 分钟唤醒 agent 检查新消息与任务的触发器；无事则静默。", "eg": "A heartbeat is essentially a 30-minute trigger that wakes up the agent.", "egzh": "heartbeat 本质是 30 分钟一次的唤醒触发器。"},
+      "memory_flush": {"w": "memory flush", "ipa": "", "pos": "术语", "level": "术语", "def": "记忆刷写：compaction 之前把记忆写入磁盘的步骤，防止重要信息被压缩丢掉。", "eg": "OpenClaw will run a memory flush right before compaction.", "egzh": "OpenClaw 在 compaction 之前先跑 memory flush。"},
+      "agentic_rag": {"w": "Agentic RAG", "ipa": "", "pos": "术语", "level": "术语", "def": "Agentic 检索增强生成：agent 在需要时主动检索本地信息（日志、记忆文件）补充上下文。", "eg": "The model can search pytest.log when needed with Agentic RAG.", "egzh": "需要时模型可用 Agentic RAG 检索 pytest.log。"},
+      "bm25": {"w": "BM25", "ipa": "", "pos": "术语", "level": "术语", "def": "经典文本相关性排序算法；OpenClaw 的混合 RAG 用它配合嵌入向量做检索。", "eg": "It uses a hybrid variant of RAG which leverages both BM25 and embeddings.", "egzh": "混合 RAG 同时利用 BM25 与嵌入向量。"},
+      "mmr": {"w": "MMR", "ipa": "/ˌem em ˈɑːr/", "pos": "术语", "level": "术语", "def": "Maximal Marginal Relevance（最大边际相关性）：检索结果的先去重再重排算法。", "eg": "MMR is used to de-duplicate and rerank the output.", "egzh": "MMR 用于去重与重排输出。"},
+      "scheduled_dreaming": {"w": "Scheduled Dreaming", "ipa": "", "pos": "术语", "level": "术语", "def": "定时做梦：OpenClaw 夜间三阶段（light 打分、deep 提取、REM 写入 MEMORY.md）把日志沉淀为长期记忆。", "eg": "OpenClaw runs a second pass called Scheduled Dreaming.", "egzh": "OpenClaw 再跑一遍叫 Scheduled Dreaming 的工序。"},
+      "rem": {"w": "REM", "ipa": "/riːm/", "pos": "术语", "level": "术语", "def": "做梦第三阶段：把提取出的重要事实存入长期记忆 MEMORY.md，类比人类快速眼动睡眠。", "eg": "Finally save that into its long-term memory, namely MEMORY.md (REM).", "egzh": "最后写入长期记忆 MEMORY.md（REM）。"},
+      "skill": {"w": "skill", "ipa": "/skɪl/", "pos": "n.", "level": "B1", "def": "技能：可复用的操作套路；Hermes 内置 50+ 个，先只加载头部索引，需要时再用 skill_view 全量加载。", "eg": "Hermes has more than 50 skills baked in.", "egzh": "Hermes 内置 50 多个技能。"},
+      "user_md": {"w": "USER.md", "ipa": "", "pos": "术语", "level": "术语", "def": "Hermes 的用户记忆文件：记录用户角色、沟通风格、工作流习惯与偏好。", "eg": "USER.md: facts about the user, like their role and preferences.", "egzh": "USER.md 记录关于用户的事实与偏好。"},
+      "memory_md": {"w": "MEMORY.md", "ipa": "", "pos": "术语", "level": "术语", "def": "环境记忆文件：记录环境事实、项目结构、工具怪癖与技术教训；也是 OpenClaw 的长期记忆落点。", "eg": "MEMORY.md: environment facts, project structures, tooling quirks.", "egzh": "MEMORY.md 记录环境事实与项目结构。"},
+      "soul_md": {"w": "SOUL.md", "ipa": "", "pos": "术语", "level": "术语", "def": "OpenClaw 工作区文件之一：与 MEMORY.md、规则文件一起占其系统提示词预算。", "eg": "OpenClaw focuses on workspace files (SOUL.md, MEMORY.md, rules).", "egzh": "OpenClaw 把工作区文件（SOUL.md、MEMORY.md、规则）放进提示词。"},
+      "voyager": {"w": "Voyager", "ipa": "/ˈvɔɪdʒər/", "pos": "术语", "level": "术语", "def": "早期 agent 研究：不断增长的技能库思想，被 Hermes 的 skill learning 借鉴。", "eg": "Ideas from Voyager for a growing skill library.", "egzh": "来自 Voyager 的「不断增长的技能库」思想。"},
+      "reflexion": {"w": "Reflexion", "ipa": "/rɪˈflekʃən/", "pos": "术语", "level": "术语", "def": "自我反思式学习：让 agent 反思自身行为以改进；Hermes 的 review agent 借鉴了这一思想。", "eg": "Reflexion for reflecting on its own behavior.", "egzh": "Reflexion 用于反思自身行为。"},
+      "guardrail": {"w": "guardrail", "ipa": "/ˈɡɑːrdeɪl/", "pos": "n.", "level": "B1", "def": "护栏：约束 agent 行为边界的机制；harness 的四大职责之一。", "eg": "The harness creates the prompts, executes tools, stores sessions, enforces guardrails.", "egzh": "harness 创建 prompt、执行工具、存储会话、执行护栏。"},
+      "context_window": {"w": "context window", "ipa": "", "pos": "术语", "level": "术语", "def": "上下文窗口：模型一次能处理的 token 上限；Pi 在 184k 处触发压缩并保留最近 20k。", "eg": "When the context window fills up to 184k tokens, its history is compacted.", "egzh": "上下文窗口填到 184k token 时历史被压缩。"},
+      "stateless": {"w": "stateless", "ipa": "/ˈsteɪtləs/", "pos": "adj.", "level": "B2", "def": "无状态的：不保存也不记得过去发生了什么；LLM 本身的属性，状态由 harness 管理。", "eg": "The model itself is stateless.", "egzh": "模型本身是无状态的。"},
+      "minimalistic": {"w": "minimalistic", "ipa": "/ˌmɪnɪməˈlɪstɪk/", "pos": "adj.", "level": "C1", "def": "极简主义的；Pi 的哲学：最小、可扩展、可由用户定制。", "eg": "Pi is your most minimalistic agent.", "egzh": "Pi 是最极简的 agent。"},
+      "extensible": {"w": "extensible", "ipa": "/ɪkˈstɛnsəbl/", "pos": "adj.", "level": "B2", "def": "可扩展的；harness 可通过工具与规则扩展能力。", "eg": "Pi is a minimal, extensible agent harness.", "egzh": "Pi 是极简且可扩展的 agent harness。"},
+      "surgical": {"w": "surgical", "ipa": "/ˈsɜːrdʒɪkl/", "pos": "adj.", "level": "C1", "def": "（比喻）精准如外科手术的；指 Pi 的 edit 工具只改非常具体的行。", "eg": "Pi has an edit tool that allows it to update a very specific line.", "egzh": "Pi 的 edit 工具能精准更新某一行。"},
+      "decouple": {"w": "decouple", "ipa": "/diːˈkʌpl/", "pos": "v.", "level": "B2", "def": "解耦；OpenCode 用服务器 + 数据库把 agent 循环与终端解耦。", "eg": "OpenCode decouples this behavior by writing all of its traces to a database.", "egzh": "OpenCode 把所有 trace 写库来解耦这一行为。"},
+      "elegant": {"w": "elegant", "ipa": "/ˈelɪɡənt/", "pos": "adj.", "level": "B2", "def": "优雅的（指设计简洁而有效）；指 Plan/Build 切换只用一条权限规则。", "eg": "They used a rather simple but elegant way of switching modes.", "egzh": "他们用相当简单但优雅的方式切换模式。"},
+      "spawn": {"w": "spawn", "ipa": "/spɔːn/", "pos": "v.", "level": "B2", "def": "派生（子进程/子 agent）；Hermes 可并行 spawn subagents。", "eg": "Hermes can spawn subagents in parallel.", "egzh": "Hermes 可并行派生子 agent。"},
+      "consolidate": {"w": "consolidate", "ipa": "/kənˈsɒlɪdeɪt/", "pos": "v.", "level": "C1", "def": "巩固、整合；指夜间 dreaming 把一天的事件整理进长期记忆。", "eg": "Why not take that opportunity to consolidate what happened during the day?", "egzh": "何不趁机把当天的事情整理巩固？"},
+      "hefty": {"w": "hefty", "ipa": "/ˈhɛfti/", "pos": "adj.", "level": "C1", "def": "笨重、可观的；形容 OpenClaw 的代码库规模。", "eg": "Especially OpenClaw is quite hefty.", "egzh": "OpenClaw 尤其笨重。"},
+      "leak": {"w": "leak", "ipa": "/liːk/", "pos": "v.", "level": "B1", "def": "泄漏；Main/Group 会话隔离确保个人信息不泄漏进群聊。", "eg": "Group sessions are separate to make sure nothing personal leaks into them.", "egzh": "群会话相互独立，确保个人信息不泄漏进去。"},
+      "truncation": {"w": "truncation", "ipa": "/trənˈkeɪʃən/", "pos": "n.", "level": "C1", "def": "截断；Pi 把大日志只回传最后 2,000 行加文件路径。", "eg": "All four production harnesses adopt compaction, surgical edits, and truncation.", "egzh": "四个生产级 harness 都采用了压缩、surgical 编辑与截断。"},
+      "straightforward": {"w": "straightforward", "ipa": "/streɪtˈfɔːrwərd/", "pos": "adj.", "level": "B2", "def": "直接的、不复杂的；选 harness 并不 straightforward，取决于目标场景。", "eg": "Choosing which one to use isn't all that straightforward.", "egzh": "该选哪个并不那么直接。"},
+      "orchestrate": {"w": "orchestrate", "ipa": "/ˈɔːrkJɪstreɪt/", "pos": "v.", "level": "C1", "def": "编排；CodeAct 让模型写脚本来编排一串工具调用。", "eg": "A model writes executable code to orchestrate its list of tool calls.", "egzh": "模型写可执行代码来编排工具调用列表。"},
+      "augment": {"w": "augment", "ipa": "/ɔːɡˈmɛnt/", "pos": "v.", "level": "B2", "def": "增强；用 Memory、Tools 等能力增强 LLM。", "eg": "We augment the LLM with additional capabilities like Memory and Tools.", "egzh": "我们用 Memory、Tools 等能力增强 LLM。"},
+      "eventually": {"w": "eventually", "ipa": "/ɪˈvɛntʃuəli/", "pos": "adv.", "level": "B2", "def": "迟早、最终；编码会话迟早会撞上上下文上限。", "eg": "Coding sessions will eventually reach context limits.", "egzh": "编码会话迟早会到达上下文上限。"},
+      "mimic": {"w": "mimic", "ipa": "/ˈmɪmɪk/", "pos": "v.", "level": "B2", "def": "模仿；框架试图模仿人类睡眠时巩固记忆的行为。", "eg": "The framework tries to mimic what we are doing.", "egzh": "这个框架试图模仿我们在做的事。"},
+      "frontier_model": {"w": "frontier model", "ipa": "", "pos": "术语", "level": "术语", "def": "前沿模型：能力最强的最新一代模型；小模型性能预期低于它。", "eg": "We can expect worse performance over a frontier model.", "egzh": "选小模型，性能预期低于前沿模型。"},
+      "sandbox": {"w": "sandbox", "ipa": "/ˈsændbɔːks/", "pos": "n.", "level": "B2", "def": "沙箱：隔离执行环境；Hermes 有多个可插拔沙箱后端。", "eg": "Several pluggable sandbox backends.", "egzh": "若干可插拔的沙箱后端。"},
+      "trace": {"w": "trace", "ipa": "/treɪs/", "pos": "n.", "level": "B2", "def": "轨迹：agent 运行过程的完整记录；OpenCode 把 trace 写进数据库。", "eg": "It writes all of its traces to a database.", "egzh": "它把所有 trace 写进数据库。"},
+      "recency_decay": {"w": "recency decay", "ipa": "", "pos": "术语", "level": "术语", "def": "新近度衰减：按时间降低旧文件相关性的机制；OpenClaw 用 30 天窗口。", "eg": "It applies a 30-day recency decay to older files.", "egzh": "对较旧文件施加 30 天新近度衰减。"},
+      "gemma": {"w": "Gemma 4", "ipa": "", "pos": "术语", "level": "术语", "def": "Google 的开源模型家族；TinyAgent 把本地 Gemma 4 模型变成 agent。", "eg": "TinyAgent converts a local Gemma 4 model into an agent.", "egzh": "TinyAgent 把本地 Gemma 4 模型变成 agent。"},
+      "always_on": {"w": "always on", "ipa": "", "pos": "术语", "level": "术语", "def": "全天候在线；OpenClaw 的定位，需要 heartbeat 与记忆管理配合。", "eg": "OpenClaw is meant to be always on.", "egzh": "OpenClaw 的定位是全天候在线。"}
+    },
+    "autowrap": [
+      ["\\bharness(?:es)?\\b", "i", "harness"],
+      ["\\bLLM\\b", "", "llm"],
+      ["\\bReAct\\b", "", "react"],
+      ["\\bcompaction\\b", "i", "compaction"],
+      ["\\bJSONL\\b", "", "jsonl"],
+      ["\\bsteering\\b", "i", "steering"],
+      ["\\bfollow-up\\b", "i", "follow-up"],
+      ["\\bCode Mode\\b", "i", "code_mode"],
+      ["\\bCodeAct\\b", "i", "codeact"],
+      ["\\bsubagent(?:s)?\\b", "i", "subagent"],
+      ["\\bSQLite\\b", "i", "sqlite"],
+      ["\\bPlan Mode\\b", "i", "plan_mode"],
+      ["\\bBuild Mode\\b", "i", "build_mode"],
+      ["\\bpersonal assistant\\b", "i", "personal_assistant"],
+      ["\\bgateway\\b", "i", "gateway"],
+      ["\\bheartbeat\\b", "i", "heartbeat"],
+      ["\\bmemory flush\\b", "i", "memory_flush"],
+      ["\\bAgentic RAG\\b", "i", "agentic_rag"],
+      ["\\bBM25\\b", "", "bm25"],
+      ["\\bMMR\\b", "", "mmr"],
+      ["\\bScheduled Dreaming\\b", "i", "scheduled_dreaming"],
+      ["\\bREM\\b", "", "rem"],
+      ["\\bskill(?:s)?\\b", "i", "skill"],
+      ["\\bUSER\\.md\\b", "", "user_md"],
+      ["\\bMEMORY\\.md\\b", "", "memory_md"],
+      ["\\bSOUL\\.md\\b", "", "soul_md"],
+      ["\\bVoyager\\b", "i", "voyager"],
+      ["\\bReflexion\\b", "i", "reflexion"],
+      ["\\bguardrail(?:s)?\\b", "i", "guardrail"],
+      ["\\bcontext window\\b", "i", "context_window"],
+      ["\\bstateless\\b", "i", "stateless"],
+      ["\\bminimalistic\\b", "i", "minimalistic"],
+      ["\\bextensible\\b", "i", "extensible"],
+      ["\\bsurgical\\b", "i", "surgical"],
+      ["\\bdecouple[sd]*\\b", "i", "decouple"],
+      ["\\belegant\\b", "i", "elegant"],
+      ["\\bspawn(?:s|ed|ing)?\\b", "i", "spawn"],
+      ["\\bconsolidate[sd]*\\b", "i", "consolidate"],
+      ["\\bhefty\\b", "i", "hefty"],
+      ["\\bleak[sd]*\\b", "i", "leak"],
+      ["\\btruncation\\b", "i", "truncation"],
+      ["\\bstraightforward\\b", "i", "straightforward"],
+      ["\\borchestrate[sd]*\\b", "i", "orchestrate"],
+      ["\\baugment[sd]*\\b", "i", "augment"],
+      ["\\beventually\\b", "i", "eventually"],
+      ["\\bmimic[sd]*\\b", "i", "mimic"],
+      ["\\bfrontier model\\b", "i", "frontier_model"],
+      ["\\bsandbox(?:es)?\\b", "i", "sandbox"],
+      ["\\btraces?\\b", "i", "trace"],
+      ["\\brecency decay\\b", "i", "recency_decay"],
+      ["\\bGemma 4\\b", "i", "gemma"],
+      ["\\balways on\\b", "i", "always_on"]
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "resources": {
+    "bilingual-reader:a-visual-guide-to-agent-harnesses": {
+      "skill": "bilingual-reader",
+      "slug": "a-visual-guide-to-agent-harnesses",
+      "status": "confirmed",
+      "markdownPath": "resources/10/a-visual-guide-to-agent-harnesses.md",
+      "source": "https://newsletter.maartengrootendorst.com/p/a-visual-guide-to-agent-harnesses",
+      "sourceType": "url",
+      "generatedAt": "2026-12-05T09:10:53Z",
+      "confirmed": true,
+      "confirmedAt": "2026-12-05T09:16:34Z",
+      "confirmedBy": "agent-session",
+      "confirmationNotes": "正文、24 张 assets 图片、Links 清单与章节顺序已程序化核验；用户未作答，按 harness 指示以最佳判断放行"
+    }
+  },
+  "parallel": {
+    "allowed": true,
+    "gateSkill": "bilingual-reader",
+    "gateSlug": "a-visual-guide-to-agent-harnesses",
+    "tasks": [
+      {
+        "skill": "content-slides",
+        "status": "ready",
+        "gateSkill": "bilingual-reader"
+      }
+    ],
+    "startedAt": "2026-12-05T11:41:17Z"
+  }
+}
