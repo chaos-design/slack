@@ -349,7 +349,7 @@ const resourceRules = {
     ],
     theme: darkTheme("#050d18", "#0a1729", "#e6f4ff", "#8fb4cf", "#38bdf8", "#f59e0b"),
   },
-  "10": {
+  "11": {
     profile: "tool-orchestration-matrix",
     preset: "Tool Ops Console",
     className: "theme-electric",
@@ -511,7 +511,7 @@ const slideRules = {
     ],
     theme: darkTheme("#050d18", "#0a1729", "#e6f4ff", "#8fb4cf", "#38bdf8", "#f59e0b"),
   },
-  "10/introducing-contextual-retrieval": {
+  "11/introducing-contextual-retrieval": {
     profile: "retrieval-context-ladder",
     preset: "Graphite Retrieval",
     className: "theme-swiss",

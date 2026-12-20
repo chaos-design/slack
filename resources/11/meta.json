@@ -1,5 +1,5 @@
 {
-  "id": "10",
+  "id": "11",
   "source": "https://www.anthropic.com/research/advanced-tool-use",
   "sourceType": "url",
   "studies": [
@@ -41,13 +41,13 @@
       "id": "1",
       "path": "introducing-advanced-tool-use-for-claude",
       "createdAt": "2026-12-18 17:50:29",
-      "updatedAt": "2026-12-20 10:54:23"
+      "updatedAt": "2026-12-20 12:43:04"
     },
     {
       "id": "2",
       "path": "introducing-contextual-retrieval",
       "createdAt": "2026-12-18 18:18:25",
-      "updatedAt": "2026-12-20 10:54:23"
+      "updatedAt": "2026-12-20 12:43:04"
     }
   ]
 }
