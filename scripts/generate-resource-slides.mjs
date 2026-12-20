@@ -349,7 +349,7 @@ const resourceRules = {
     ],
     theme: darkTheme("#050d18", "#0a1729", "#e6f4ff", "#8fb4cf", "#38bdf8", "#f59e0b"),
   },
-  "11": {
+  11: {
     profile: "tool-orchestration-matrix",
     preset: "Tool Ops Console",
     className: "theme-electric",
@@ -665,8 +665,7 @@ const slideRules = {
       },
       {
         caption: "上下文 BM25 失败率降至 2.9%",
-        explanation:
-          "上下文嵌入加上下文 BM25 后，top-20 检索失败率从 5.7% 降到 2.9%，降幅 49%。",
+        explanation: "上下文嵌入加上下文 BM25 后，top-20 检索失败率从 5.7% 降到 2.9%，降幅 49%。",
       },
       {
         caption: "叠加 reranking 失败率降至 1.9%",
