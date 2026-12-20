@@ -335,6 +335,220 @@
   will-change: opacity, transform;
 }
 
+/* Home resource carousel: reveal on scroll + sliding track */
+.resource-carousel {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0);
+  transition:
+    opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.resource-carousel.is-visible {
+  opacity: 1;
+  transform: none;
+}
+.carousel-viewport {
+  overflow: hidden;
+}
+.carousel-track {
+  display: flex;
+  transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+.carousel-page {
+  flex: 0 0 100%;
+  /* Shadow room lives inside each page (right/bottom) so the card row's
+     offset ink shadows stay visible while the next page is clipped flush
+     at the viewport's right edge. */
+  padding: 0 16px 16px 0;
+}
+
+/* Carousel auto-advance timer: the active dot widens and fills over the
+   interval; filling completes exactly when the deck advances. */
+@keyframes carousel-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.carousel-dot-fill {
+  position: absolute;
+  inset: 0;
+  background: hsl(var(--vermillion));
+  transform-origin: left center;
+  animation: carousel-progress linear forwards;
+}
+.carousel-dot-fill.is-paused {
+  animation-play-state: paused;
+}
+
+/* Learn / Slides 页加载：水墨远山（参考图1 气象）— 宣纸浅底，层山薄雾
+   低对比晕染，各层错周期漂移（视差），山影两点远鸟，右下朱砂落款。
+   只动 transform。 */
+.ink-scenery {
+  position: relative;
+  width: 320px;
+  height: 150px;
+  overflow: hidden;
+}
+.ink-scenery-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* 山层：由远及近，墨色渐浓，模糊渐小（大气透视） */
+.ink-range {
+  fill: hsl(var(--ink));
+}
+.ink-range-far {
+  opacity: 0.08;
+  filter: blur(4px);
+  animation: ink-drift-a 14s ease-in-out infinite alternate;
+}
+.ink-range-mid {
+  opacity: 0.18;
+  filter: blur(2px);
+  animation: ink-drift-b 11s ease-in-out infinite alternate;
+}
+.ink-range-near {
+  opacity: 0.34;
+  filter: blur(0.5px);
+  animation: ink-drift-a 9s ease-in-out 1s infinite alternate;
+}
+/* 雾带：纸色柔光低空横移 */
+.ink-mist rect {
+  fill: hsl(var(--paper));
+  opacity: 0.85;
+  filter: blur(3px);
+}
+.ink-mist-a {
+  animation: ink-mist-move 8s ease-in-out infinite alternate;
+}
+.ink-mist-b {
+  animation: ink-mist-move 12s ease-in-out 2s infinite alternate-reverse;
+}
+/* 朱砂残阳：远山之上的暖色圆晕，与背景融为一体，缓呼吸 */
+.ink-sun {
+  fill: hsl(8 58% 54%);
+  opacity: 0.3;
+  filter: blur(6px);
+  animation: ink-sun-breathe 9s ease-in-out infinite alternate;
+}
+/* 大雁：中央起笔，飞向远处天际，近大远小渐隐后循环 */
+.ink-goose {
+  transform-origin: 114px 42px;
+  transform-box: view-box;
+  animation: ink-goose-fly 5.2s ease-in-out infinite;
+}
+.ink-goose path {
+  fill: none;
+  stroke: hsl(var(--ink));
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  opacity: 0.6;
+}
+/* 双翼绕躯干点反相挥动（拍翅） */
+.ink-wing {
+  transform-box: view-box;
+  transform-origin: 114px 42px;
+}
+.ink-wing-l {
+  animation: ink-wing-beat-l 1.1s ease-in-out infinite alternate;
+}
+.ink-wing-r {
+  animation: ink-wing-beat-r 1.1s ease-in-out infinite alternate;
+}
+@keyframes ink-drift-a {
+  from {
+    transform: translateX(-5px);
+  }
+  to {
+    transform: translateX(5px);
+  }
+}
+@keyframes ink-drift-b {
+  from {
+    transform: translateX(6px);
+  }
+  to {
+    transform: translateX(-6px);
+  }
+}
+@keyframes ink-mist-move {
+  from {
+    transform: translateX(-12px);
+  }
+  to {
+    transform: translateX(12px);
+  }
+}
+@keyframes ink-sun-breathe {
+  from {
+    transform: translateY(0);
+    opacity: 0.34;
+  }
+  to {
+    transform: translateY(-2px);
+    opacity: 0.44;
+  }
+}
+/* 飞鸟：中央缓起 → 借气流俯冲爬升滑翔远去 → 渐小淡没 → 循环重来 */
+@keyframes ink-goose-fly {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+  14% {
+    opacity: 0.58;
+    transform: translate(2px, 1px) rotate(-3deg) scale(0.94);
+  }
+  30% {
+    opacity: 0.52;
+    transform: translate(12px, -2px) rotate(2deg) scale(0.86);
+  }
+  46% {
+    opacity: 0.44;
+    transform: translate(24px, 3px) rotate(-4deg) scale(0.76);
+  }
+  62% {
+    opacity: 0.3;
+    transform: translate(34px, -1px) rotate(3deg) scale(0.62);
+  }
+  80% {
+    opacity: 0.12;
+    transform: translate(44px, 2px) rotate(-2deg) scale(0.44);
+  }
+  92% {
+    opacity: 0;
+    transform: translate(50px, 0px) rotate(0deg) scale(0.34);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(50px, 0px) rotate(0deg) scale(0.34);
+  }
+}
+/* 双翼一挥：左右翼绕躯干点完全镜像、同频同相，缓而从容（神韵所在） */
+@keyframes ink-wing-beat-l {
+  from {
+    transform: rotate(10deg);
+  }
+  to {
+    transform: rotate(-10deg);
+  }
+}
+@keyframes ink-wing-beat-r {
+  from {
+    transform: rotate(-10deg);
+  }
+  to {
+    transform: rotate(10deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .reveal,
   .caret,
@@ -345,5 +559,32 @@
     filter: none;
     opacity: 1;
     transform: none;
+  }
+  .resource-carousel {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .carousel-track {
+    transition: none;
+  }
+  .carousel-dot-fill {
+    animation: none;
+    transform: scaleX(1);
+  }
+  .ink-range-far,
+  .ink-range-mid,
+  .ink-range-near,
+  .ink-mist-a,
+  .ink-mist-b,
+  .ink-sun,
+  .ink-goose,
+  .ink-wing-l,
+  .ink-wing-r {
+    animation: none;
+  }
+  .ink-goose {
+    opacity: 0.4;
+    transform: translate(24px, 2px) rotate(-2deg) scale(0.72);
   }
 }
