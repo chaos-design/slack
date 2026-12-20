@@ -114,6 +114,8 @@ describe("resources", () => {
     ]);
     expect(searchResources("LLM").map((resource) => resource.id)).toEqual(["10", "01"]);
     expect(searchResources("Anthropic").map((resource) => resource.id)).toEqual([
+      "11",
+      "11-2",
       "09",
       "09-2",
       "08-5",
@@ -127,6 +129,8 @@ describe("resources", () => {
 
   it("sorts resources by route id (newest folder first)", () => {
     expect(getResources().map((resource) => resource.id)).toEqual([
+      "11",
+      "11-2",
       "10",
       "09",
       "09-2",
