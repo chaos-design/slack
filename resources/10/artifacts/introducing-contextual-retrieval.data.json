@@ -1,0 +1,918 @@
+{
+  "metadata": {
+    "title": "Introducing Contextual Retrieval",
+    "sourceUrl": "https://www.anthropic.com/research/contextual-retrieval",
+    "fetchedAt": "2026-12-18 18:18:25"
+  },
+  "article": {
+    "title": "Introducing Contextual Retrieval",
+    "sourceUrl": "https://www.anthropic.com/research/contextual-retrieval",
+    "fetchedAt": "2026-12-18 18:18:25",
+    "tags": [
+      "RAG",
+      "Contextual Retrieval",
+      "Context Engineering",
+      "检索系统"
+    ],
+    "anchors": [
+      {
+        "id": "og-1",
+        "label": "A note on simply using a longer prompt"
+      },
+      {
+        "id": "og-2",
+        "label": "A primer on RAG"
+      },
+      {
+        "id": "og-3",
+        "label": "Introducing Contextual Retrieval"
+      },
+      {
+        "id": "og-4",
+        "label": "Further boosting performance with Reranking"
+      },
+      {
+        "id": "og-5",
+        "label": "Conclusion"
+      },
+      {
+        "id": "og-6",
+        "label": "Appendix I"
+      }
+    ]
+  },
+  "hero": {
+    "title": "Introducing Contextual Retrieval",
+    "meta": "Anthropic Research · 2024-09-19",
+    "en": "Contextual Retrieval prepends chunk-specific document context before embedding and BM25 indexing, cutting top-20 retrieval failures by 49% - and by 67% when combined with reranking.",
+    "zh": "Contextual Retrieval 在嵌入与 BM25 索引前为每个块前置文档级上下文：top-20 检索失败率降低 49%，叠加 reranking 后降低 67%。"
+  },
+  "summary": {
+    "lead": "传统 RAG 把文档切成小块时丢掉了定位信息，相关 chunk 经常检索不到。Anthropic 的 <b>Contextual Retrieval</b> 先用 LLM 为每个 chunk 生成 50-100 token 的文档级上下文前缀，再同时用于嵌入（Contextual Embeddings）与 BM25 索引（Contextual BM25）。",
+    "cards": [
+      {
+        "icon": "🧩",
+        "title": "核心方法",
+        "body": "嵌入与建 BM25 索引之前，先为每个块前置 LLM 生成的块专属解释性上下文（50-100 token）。"
+      },
+      {
+        "icon": "📉",
+        "title": "失败率下降",
+        "body": "top-20 检索失败率：基线 5.7%；上下文嵌入 3.7%（-35%）；上下文嵌入+上下文 BM25 2.9%（-49%）；再叠加 reranking 1.9%（-67%）。"
+      },
+      {
+        "icon": "💰",
+        "title": "成本结构",
+        "body": "借助 prompt caching 只加载一次参考文档，生成上下文化块的一次性成本约 $1.02/百万文档 token。"
+      },
+      {
+        "icon": "⚖️",
+        "title": "实践取舍",
+        "body": "top-20 块优于 5/10 块；Gemini 与 Voyage 嵌入最好；reranking 用延迟/成本换准确率，需按场景实验。"
+      }
+    ],
+    "keyPoints": [
+      {
+        "label": "核心判断",
+        "text": "检索失败的根因是切块摧毁了文档级上下文；把上下文加回每个块前，是成本最低的修复点。"
+      },
+      {
+        "label": "收益可叠加",
+        "text": "BM25、上下文前缀、reranking 的增益逐级叠加：5.7% → 3.7% → 2.9% → 1.9%。"
+      },
+      {
+        "label": "成本前提",
+        "text": "方案依赖 prompt caching 把一次性生成成本压到 $1.02/百万文档 token，才具备大规模落地条件。"
+      }
+    ]
+  },
+  "framework": {
+    "title": "文章逻辑框架",
+    "nodes": [
+      {
+        "id": "fw-1",
+        "label": "问题定义",
+        "summary": "场景化 AI 需要私有背景知识，传统 RAG 编码时丢上下文导致检索失败。"
+      },
+      {
+        "id": "fw-2",
+        "label": "基线方案",
+        "summary": "RAG 切块 + 嵌入 + 向量库；BM25 词法匹配补足精确匹配。"
+      },
+      {
+        "id": "fw-3",
+        "label": "核心方法",
+        "summary": "每个块前置 LLM 生成的 50-100 token 文档级上下文，再嵌入并建 BM25 索引。"
+      },
+      {
+        "id": "fw-4",
+        "label": "成本控制",
+        "summary": "prompt caching 一次加载参考文档，一次性成本 $1.02/百万文档 token。"
+      },
+      {
+        "id": "fw-5",
+        "label": "实验验证",
+        "summary": "4 类知识域：上下文嵌入 -35%，叠加上下文 BM25 -49%（5.7%→2.9%）。"
+      },
+      {
+        "id": "fw-6",
+        "label": "进一步增益",
+        "summary": "top-150 初筛 + rerank 取 top-20，失败率再降至 1.9%（-67%）。"
+      }
+    ],
+    "edges": [
+      {
+        "from": "fw-1",
+        "to": "fw-2"
+      },
+      {
+        "from": "fw-2",
+        "to": "fw-3"
+      },
+      {
+        "from": "fw-3",
+        "to": "fw-4"
+      },
+      {
+        "from": "fw-4",
+        "to": "fw-5"
+      },
+      {
+        "from": "fw-5",
+        "to": "fw-6"
+      }
+    ]
+  },
+  "sections": [
+    {
+      "num": "1",
+      "toc": "背景",
+      "title": "背景：知识增强",
+      "rows": [
+        {
+          "en": "For an AI model to be useful in specific contexts, it often needs access to background knowledge. For example, customer support chatbots need knowledge about the specific business they're being used for, and legal analyst bots need to know about a vast array of past cases.",
+          "zh": "背景知识是场景化 AI 的刚需：客服机器人要懂业务，法律机器人要懂判例。"
+        },
+        {
+          "en": "The problem is that traditional RAG solutions remove context when encoding information, which often results in the system failing to retrieve the relevant information from the knowledge base.",
+          "zh": "传统 RAG 的痛点在编码环节丢上下文，直接导致检索失败。"
+        },
+        {
+          "en": "In this post, we outline a method that dramatically improves the retrieval step in RAG. The method is called \"Contextual Retrieval\" and uses two sub-techniques: Contextual Embeddings and Contextual BM25.",
+          "zh": "本文方法：Contextual Retrieval = Contextual Embeddings + Contextual BM25。"
+        }
+      ]
+    },
+    {
+      "num": "2",
+      "toc": "捷径",
+      "title": "捷径与边界：长 prompt",
+      "rows": [
+        {
+          "en": "If your knowledge base is smaller than 200,000 tokens (about 500 pages of material), you can just include the entire knowledge base in the prompt that you give the model, with no need for RAG or similar methods.",
+          "zh": "知识库小于 200,000 tokens 时，整库直接进提示最省事，无需 RAG。"
+        },
+        {
+          "en": "Developers can now cache frequently used prompts between API calls, reducing latency by > 2x and costs by up to 90%.",
+          "zh": "prompt caching 让长提示更可行：延迟降 2 倍以上、成本最多降 90%。"
+        },
+        {
+          "en": "However, as your knowledge base grows, you'll need a more scalable solution. That's where Contextual Retrieval comes in.",
+          "zh": "知识库再大，就需要可扩展方案——Contextual Retrieval 登场。"
+        }
+      ]
+    },
+    {
+      "num": "3",
+      "toc": "RAG",
+      "title": "RAG 基础：嵌入与 BM25",
+      "rows": [
+        {
+          "en": "RAG works by preprocessing a knowledge base: break it into chunks of a few hundred tokens, embed them with an embedding model, and store them in a vector database that allows searching by semantic similarity.",
+          "zh": "标准 RAG：切块（几百 token）→ 嵌入 → 存向量库；运行时按语义相似度取最相关块进提示。"
+        },
+        {
+          "en": "While embedding models excel at capturing semantic relationships, they can miss crucial exact matches. BM25 is a ranking function that uses lexical matching to find precise word or phrase matches.",
+          "zh": "嵌入擅长语义、弱于精确匹配；BM25 用词法匹配补位（如查错误码 TS-999）。"
+        },
+        {
+          "en": "RAG solutions can more accurately retrieve the most applicable chunks by combining the embeddings and BM25 techniques, and deduplicating results using rank fusion techniques.",
+          "zh": "两路结果用 rank fusion 合并去重，取 top-K 块进提示，兼顾精确与语义。"
+        }
+      ]
+    },
+    {
+      "num": "4",
+      "toc": "困境",
+      "title": "传统 RAG 的上下文困境",
+      "rows": [
+        {
+          "en": "Imagine you had a collection of financial information (say, U.S. SEC filings) embedded in your knowledge base, and you received the question: \"What was the revenue growth for ACME Corp in Q2 2023?\"",
+          "zh": "SEC 备案语料 + 提问「ACME 2023 Q2 收入增速？」——检索要靠切块后的碎片。"
+        },
+        {
+          "en": "A relevant chunk might contain the text: \"The company's revenue grew by 3% over the previous quarter.\" However, this chunk on its own doesn't specify which company it's referring to or the relevant time period.",
+          "zh": "「收入环比增长 3%」脱离公司名与时间范围，既难检索也难利用——切块摧毁了上下文。"
+        },
+        {
+          "en": "These traditional RAG systems have a significant limitation: they often destroy context.",
+          "zh": "这是传统 RAG 的结构性缺陷，也是本文方案的出发点。"
+        }
+      ]
+    },
+    {
+      "num": "5",
+      "toc": "方法",
+      "title": "Contextual Retrieval：前置块级上下文",
+      "rows": [
+        {
+          "en": "Contextual Retrieval solves this problem by prepending chunk-specific explanatory context to each chunk before embedding (\"Contextual Embeddings\") and creating the BM25 index (\"Contextual BM25\").",
+          "zh": "核心操作：嵌入与建 BM25 索引之前，先给每个块前置块专属的解释性上下文。"
+        },
+        {
+          "en": "contextualized_chunk = \"This chunk is from an SEC filing on ACME corp's performance in Q2 2023; the previous quarter's revenue was $314 million. The company's revenue grew by 3% over the previous quarter.\"",
+          "zh": "对照原文示例：上下文前缀补齐了公司、时间段与上一季基数。"
+        },
+        {
+          "en": "Other proposals include adding generic document summaries to chunks (we experimented and saw very limited gains), hypothetical document embedding, and summary-based indexing (we evaluated and saw low performance).",
+          "zh": "与通用文档摘要（收益很有限）、假设文档嵌入、摘要索引（效果低）不同，本文是块专属上下文。"
+        }
+      ]
+    },
+    {
+      "num": "6",
+      "toc": "实现",
+      "title": "实现：用 Claude 批量生成上下文",
+      "rows": [
+        {
+          "en": "We've written a prompt that instructs the model to provide concise, chunk-specific context that explains the chunk using the context of the overall document. We used the following Claude 3 Haiku prompt to generate context for each chunk.",
+          "zh": "用 Claude 3 Haiku 按「整文档 + 目标块」提示批量生成块级上下文，无需人工标注。"
+        },
+        {
+          "en": "The resulting contextual text, usually 50-100 tokens, is prepended to the chunk before embedding it and before creating the BM25 index.",
+          "zh": "生成的上下文通常 50-100 token，前置后同时用于嵌入与 BM25 索引。"
+        }
+      ]
+    },
+    {
+      "num": "7",
+      "toc": "成本",
+      "title": "成本控制：prompt caching",
+      "rows": [
+        {
+          "en": "With prompt caching, you don't need to pass in the reference document for every chunk. You simply load the document into the cache once and then reference the previously cached content.",
+          "zh": "参考文档只加载进缓存一次，之后每个块直接引用缓存。"
+        },
+        {
+          "en": "Assuming 800 token chunks, 8k token documents, 50 token context instructions, and 100 tokens of context per chunk, the one-time cost to generate contextualized chunks is $1.02 per million document tokens.",
+          "zh": "按 800 token 块、8k 文档、50 token 指令、每块 100 token 上下文：一次性成本 $1.02/百万文档 token。"
+        }
+      ]
+    },
+    {
+      "num": "8",
+      "toc": "实验",
+      "title": "实验：四类知识域验证",
+      "rows": [
+        {
+          "en": "We experimented across various knowledge domains (codebases, fiction, ArXiv papers, Science Papers), embedding models, retrieval strategies, and evaluation metrics. We use 1 minus recall@20 as our evaluation metric.",
+          "zh": "跨代码库、小说、ArXiv、科学论文四域实验；指标为 1 减 recall@20（前 20 块未命中率）。"
+        },
+        {
+          "en": "Our experiments showed that: Contextual Embeddings reduced the top-20-chunk retrieval failure rate by 35% (5.7% → 3.7%). Combining Contextual Embeddings and Contextual BM25 reduced it by 49% (5.7% → 2.9%).",
+          "zh": "上下文嵌入 -35%；叠加上下文 BM25 -49%；上下文化在每种嵌入-来源组合中都有提升。"
+        }
+      ]
+    },
+    {
+      "num": "9",
+      "toc": "落地",
+      "title": "落地考量",
+      "rows": [
+        {
+          "en": "Chunk boundaries: The choice of chunk size, chunk boundary, and chunk overlap can affect retrieval performance.",
+          "zh": "块大小、边界与重叠都会影响效果，需要按语料实验。"
+        },
+        {
+          "en": "We tried delivering 5, 10, and 20 chunks, and found using 20 to be the most performant of these options.",
+          "zh": "块数取 20 优于 5/10；块太多会干扰模型。"
+        },
+        {
+          "en": "You may be able to achieve even better results with prompts tailored to your specific domain or use case (for example, including a glossary of key terms).",
+          "zh": "领域定制上下文生成提示（如术语表）可能进一步提效。"
+        }
+      ]
+    },
+    {
+      "num": "10",
+      "toc": "Rerank",
+      "title": "Reranking：最后一步过滤",
+      "rows": [
+        {
+          "en": "Perform initial retrieval to get the top potentially relevant chunks (we used the top 150); pass the top-N chunks through the reranking model; then select the top-K chunks (we used the top 20).",
+          "zh": "top-150 初筛 → rerank 模型按相关性打分 → 取 top-20 进模型。"
+        },
+        {
+          "en": "Reranked Contextual Embedding and Contextual BM25 reduced the top-20-chunk retrieval failure rate by 67% (5.7% → 1.9%).",
+          "zh": "叠加 reranking 后失败率再降至 1.9%（-67%）。"
+        },
+        {
+          "en": "Because reranking adds an extra step at runtime, it inevitably adds a small amount of latency. There is an inherent trade-off between reranking more chunks for better performance vs. reranking fewer for lower latency and cost.",
+          "zh": "rerank 增加运行延迟与成本，块数取舍需按场景实验。"
+        }
+      ]
+    },
+    {
+      "num": "11",
+      "toc": "结论",
+      "title": "结论：收益可叠加",
+      "rows": [
+        {
+          "en": "Embeddings+BM25 is better than embeddings on their own; Voyage and Gemini have the best embeddings of the ones we tested; passing the top-20 chunks is more effective than the top-10 or top-5.",
+          "zh": "嵌入+BM25 优于单嵌入；Voyage/Gemini 嵌入最好；top-20 块优于 10/5。"
+        },
+        {
+          "en": "To maximize performance improvements, we can combine contextual embeddings (from Voyage or Gemini) with contextual BM25, plus a reranking step, and adding the 20 chunks to the prompt.",
+          "zh": "要最大性能：上下文嵌入 + 上下文 BM25 + reranking + 20 块，收益逐级叠加。"
+        }
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Contextual Retrieval 的核心操作是什么？",
+      "options": [
+        "在嵌入与建 BM25 索引之前，为每个块前置 LLM 生成的文档级上下文",
+        "把知识库切得更小，以保留更多上下文",
+        "把通用文档摘要拼在每个块后面",
+        "把整个知识库直接塞进提示窗口"
+      ],
+      "answer": 0,
+      "explain": "原文：Contextual Retrieval solves this problem by prepending chunk-specific explanatory context to each chunk before embedding and creating the BM25 index。",
+      "wrongReason": "切更小、拼通用摘要、整库进提示都不是原文方案；其中通用文档摘要被原文实验评估为收益非常有限。",
+      "sourceAnchor": "Introducing Contextual Retrieval"
+    },
+    {
+      "question": "BM25 在混合检索中补足了嵌入模型的哪类短板？",
+      "options": [
+        "精确的词/短语匹配（如唯一标识符、技术词）",
+        "语义相似度排序",
+        "生成最终回答",
+        "降低向量库存储成本"
+      ],
+      "answer": 0,
+      "explain": "原文：BM25 uses lexical matching to find precise word or phrase matches, particularly effective for queries that include unique identifiers or technical terms。",
+      "wrongReason": "语义排序是嵌入模型的强项；生成回答属于下游；BM25 不涉及存储成本。",
+      "sourceAnchor": "A primer on RAG"
+    },
+    {
+      "question": "Contextual Embeddings 与 Contextual BM25 组合后，top-20 检索失败率如何变化？",
+      "options": [
+        "从 5.7% 降到 2.9%，降低 49%",
+        "从 5.7% 降到 3.7%，降低 35%",
+        "从 5.7% 降到 1.9%，降低 67%",
+        "从 5.7% 降到 0.9%，降低 84%"
+      ],
+      "answer": 0,
+      "explain": "原文：Combining Contextual Embeddings and Contextual BM25 reduced the top-20-chunk retrieval failure rate by 49% (5.7% → 2.9%)。",
+      "wrongReason": "35% 是仅用上下文嵌入；67% 是再叠加 reranking 后；84% 是原文没有的数字。",
+      "sourceAnchor": "Performance improvements"
+    },
+    {
+      "question": "在原文假设（800 token 块、8k token 文档）下，生成上下文化块的一次性成本是多少？",
+      "options": [
+        "每百万文档 token 约 $1.02",
+        "每百万文档 token 约 $102",
+        "等于 reranking 的运行时成本",
+        "原文没有给出成本数据"
+      ],
+      "answer": 0,
+      "explain": "原文：Assuming 800 token chunks, 8k token documents, 50 token context instructions, and 100 tokens of context per chunk, the one-time cost is $1.02 per million document tokens。",
+      "wrongReason": "$102 差两个数量级；reranking 运行时成本与一次性生成成本不同；原文明确给出了成本。",
+      "sourceAnchor": "Using Prompt Caching to reduce the costs"
+    }
+  ],
+  "original": {
+    "title": "Introducing Contextual Retrieval",
+    "meta": "Anthropic Research · 2024-09-19",
+    "groups": [
+      {
+        "id": "og-1",
+        "group": "A note on simply using a longer prompt · 长提示捷径",
+        "rows": [
+          {
+            "type": "bilingual",
+            "en": "For an AI model to be useful in specific contexts, it often needs access to background knowledge. For example, customer support chatbots need knowledge about the specific business they're being used for, and legal analyst bots need to know about a vast array of past cases.",
+            "zh": "要在特定场景中发挥作用，AI 模型往往需要访问背景知识。例如客服机器人需要了解它所服务的具体业务，法律分析机器人需要熟悉海量历史判例。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Developers typically enhance an AI model's knowledge using Retrieval-Augmented Generation (RAG). RAG is a method that retrieves relevant information from a knowledge base and appends it to the user's prompt, significantly enhancing the model's response. The problem is that traditional RAG solutions remove context when encoding information, which often results in the system failing to retrieve the relevant information from the knowledge base.",
+            "zh": "开发者通常用检索增强生成（RAG）为模型补充知识：从知识库检索相关信息并追加到用户提示中，显著增强模型回答。问题是传统 RAG 在编码信息时会剥离上下文，导致系统经常检索不到相关知识库内容。",
+            "html": "<p>Developers typically enhance an AI model's knowledge using <b>Retrieval-Augmented Generation (RAG)</b>. RAG is a method that retrieves relevant information from a knowledge base and appends it to the user's prompt, significantly enhancing the model's response. The problem is that traditional RAG solutions remove context when encoding information, which often results in the system failing to retrieve the relevant information from the knowledge base.</p>"
+          },
+          {
+            "type": "bilingual",
+            "en": "In this post, we outline a method that dramatically improves the retrieval step in RAG. The method is called \"Contextual Retrieval\" and uses two sub-techniques: Contextual Embeddings and Contextual BM25. This method can reduce the number of failed retrievals by 49% and, when combined with reranking, by 67%. You can easily deploy your own Contextual Retrieval solution with Claude with our cookbook.",
+            "zh": "本文提出一种大幅改进 RAG 检索环节的方法——「Contextual Retrieval」，包含两个子技术：Contextual Embeddings 与 Contextual BM25。它可使检索失败减少 49%，再结合 reranking 可减少 67%。你可以借助官方 cookbook 基于 Claude 部署自己的 Contextual Retrieval 方案。",
+            "html": "<p>In this post, we outline a method that dramatically improves the retrieval step in RAG. The method is called \"Contextual Retrieval\" and uses two sub-techniques: Contextual Embeddings and Contextual BM25. This method can reduce the number of failed retrievals by 49% and, when combined with reranking, by 67%. You can easily deploy your own Contextual Retrieval solution with Claude with <a href=\"https://platform.claude.com/cookbook/capabilities-contextual-embeddings-guide\" target=\"_blank\" rel=\"noopener\">our cookbook</a>.</p>"
+          }
+        ]
+      },
+      {
+        "id": "og-2",
+        "group": "A primer on RAG: scaling to larger knowledge bases · RAG 入门",
+        "rows": [
+          {
+            "type": "bilingual",
+            "en": "Sometimes the simplest solution is the best. If your knowledge base is smaller than 200,000 tokens (about 500 pages of material), you can just include the entire knowledge base in the prompt that you give the model, with no need for RAG or similar methods.",
+            "zh": "有时最简单的方案就是最好的。若知识库小于 200,000 tokens（约 500 页材料），可以直接把整个知识库放进给模型的提示中，无需 RAG 或类似方法。"
+          },
+          {
+            "type": "bilingual",
+            "en": "A few weeks ago, we released prompt caching for Claude, which makes this approach significantly faster and more cost-effective. Developers can now cache frequently used prompts between API calls, reducing latency by > 2x and costs by up to 90%. However, as your knowledge base grows, you'll need a more scalable solution. That's where Contextual Retrieval comes in.",
+            "zh": "几周前我们发布了 Claude 的 prompt caching，让这一路线更快更省：开发者可以在 API 调用之间缓存高频提示，延迟降低 2 倍以上、成本最多降低 90%。但随着知识库增长，你需要更可扩展的方案——这正是 Contextual Retrieval 的用武之地。",
+            "html": "<p>A few weeks ago, we released <a href=\"https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching\" target=\"_blank\" rel=\"noopener\">prompt caching</a> for Claude, which makes this approach significantly faster and more cost-effective. Developers can now cache frequently used prompts between API calls, reducing latency by &gt; 2x and costs by up to 90%. However, as your knowledge base grows, you'll need a more scalable solution. That's where Contextual Retrieval comes in.</p>"
+          },
+          {
+            "type": "bilingual",
+            "en": "For larger knowledge bases that don't fit within the context window, RAG is the typical solution. RAG works by preprocessing a knowledge base using the following steps: break down the corpus of documents into smaller chunks of text, usually no more than a few hundred tokens; use an embedding model to convert these chunks into vector embeddings that encode meaning; and store these embeddings in a vector database that allows for searching by semantic similarity. At runtime, when a user inputs a query to the model, the vector database is used to find the most relevant chunks based on semantic similarity to the query, and the most relevant chunks are added to the prompt sent to the generative model.",
+            "zh": "对装不进上下文窗口的大知识库，RAG 是典型解法。预处理分三步：把语料库切成通常不超过几百 token 的文本块（chunk）；用嵌入模型把块转成编码语义的向量嵌入；把嵌入存入支持按语义相似度搜索的向量数据库。运行时，系统按查询与块的语义相似度找出最相关块，再把它们拼进生成模型的提示。"
+          },
+          {
+            "type": "bilingual",
+            "en": "While embedding models excel at capturing semantic relationships, they can miss crucial exact matches. Fortunately, there's an older technique that can assist: BM25 (Best Matching 25) is a ranking function that uses lexical matching to find precise word or phrase matches, particularly effective for queries that include unique identifiers or technical terms. BM25 builds upon the TF-IDF (Term Frequency-Inverse Document Frequency) concept, refined by considering document length and applying a saturation function to term frequency, which helps prevent common words from dominating the results.",
+            "zh": "嵌入模型擅长捕捉语义关系，却可能漏掉关键的精确匹配。幸运的是有更老的技术可以补位：BM25（Best Matching 25）是基于 TF-IDF（词频-逆文档频率）概念的排序函数，用词法匹配（lexical matching）找精确的词语或短语匹配，对包含唯一标识符或技术词的查询尤其有效。BM25 还考虑文档长度并对词频施加饱和函数，防止常见词主导结果。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Here's how BM25 can succeed where semantic embeddings fail: suppose a user queries \"Error code TS-999\" in a technical support database. An embedding model might find content about error codes in general, but could miss the exact \"TS-999\" match. BM25 looks for this specific text string to identify the relevant documentation.",
+            "zh": "BM25 如何补上嵌入的短板：假设用户在技术数据库里查询「错误码 TS-999」。嵌入模型可能只找到泛泛的错误码内容，却漏掉精确的 TS-999；BM25 直接检索这个具体字符串，定位到相关文档。"
+          },
+          {
+            "type": "bilingual",
+            "en": "RAG solutions can more accurately retrieve the most applicable chunks by combining the embeddings and BM25 techniques: create TF-IDF encodings and semantic embeddings for these chunks; use BM25 to find top chunks based on exact matches; use embeddings to find top chunks based on semantic similarity; combine and deduplicate the results using rank fusion techniques; and add the top-K chunks to the prompt to generate the response. By leveraging both, traditional RAG systems can provide more comprehensive and accurate results, balancing precise term matching with broader semantic understanding.",
+            "zh": "把嵌入与 BM25 结合，RAG 能更准确地取回最适用的块：为块建立 TF-IDF 编码与语义嵌入；用 BM25 按精确匹配找头部块；用嵌入按语义相似度找头部块；用 rank fusion（排名融合）技术合并去重；把 top-K 块加入提示生成回答。两者兼顾精确词匹配与更宽泛的语义理解，结果更全面也更准确。"
+          },
+          {
+            "type": "image",
+            "src": "assets/contextual-retrieval-rag-bm25.webp",
+            "alt": "A standard RAG system using embeddings and BM25",
+            "caption": "A Standard Retrieval-Augmented Generation (RAG) system that uses both embeddings and Best Match 25 (BM25) to retrieve information. TF-IDF (term frequency-inverse document frequency) measures word importance and forms the basis for BM25."
+          },
+          {
+            "type": "bilingual",
+            "en": "This approach allows you to cost-effectively scale to enormous knowledge bases, far beyond what could fit in a single prompt. But these traditional RAG systems have a significant limitation: they often destroy context. In traditional RAG, documents are typically split into smaller chunks for efficient retrieval, which can lead to problems when individual chunks lack sufficient context.",
+            "zh": "这种方式能以低成本扩展到远超单个提示容量的巨型知识库。但传统 RAG 系统有一个重大局限：它们经常摧毁上下文——文档被切成小块后，单个块往往缺乏足够的背景信息。"
+          }
+        ]
+      },
+      {
+        "id": "og-3",
+        "group": "Introducing Contextual Retrieval · 引入上下文检索",
+        "rows": [
+          {
+            "type": "bilingual",
+            "en": "For example, imagine you had a collection of financial information (say, U.S. SEC filings) embedded in your knowledge base, and you received the following question: \"What was the revenue growth for ACME Corp in Q2 2023?\" A relevant chunk might contain the text: \"The company's revenue grew by 3% over the previous quarter.\" However, this chunk on its own doesn't specify which company it's referring to or the relevant time period, making it difficult to retrieve the right information or use the information effectively.",
+            "zh": "例如，假设你的知识库里嵌入了财务信息（如美国 SEC 备案），并收到提问「ACME Corp 2023 年 Q2 收入增长了多少？」相关块可能写着「公司收入环比增长 3%」，但这句话本身没说指哪家公司、哪个时间段，既难以检索到，也难以有效使用。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Contextual Retrieval solves this problem by prepending chunk-specific explanatory context to each chunk before embedding (\"Contextual Embeddings\") and creating the BM25 index (\"Contextual BM25\").",
+            "zh": "Contextual Retrieval 的解法：在嵌入（即 Contextual Embeddings）与构建 BM25 索引（即 Contextual BM25）之前，先为每个块前置一段块专属的解释性上下文。"
+          },
+          {
+            "type": "code",
+            "code": "original_chunk = \"The company's revenue grew by 3% over the previous quarter.\"\ncontextualized_chunk = \"This chunk is from an SEC filing on ACME corp's performance in Q2 2023; the previous quarter's revenue was $314 million. The company's revenue grew by 3% over the previous quarter.\"",
+            "language": "text"
+          },
+          {
+            "type": "bilingual",
+            "en": "It is worth noting that other approaches to using context to improve retrieval have been proposed in the past: adding generic document summaries to chunks (we experimented and saw very limited gains), hypothetical document embedding, and summary-based indexing (we evaluated and saw low performance). These methods differ from what is proposed in this post.",
+            "zh": "值得注意的是，过去也有人提出过借助上下文改进检索的方案：给块附加通用文档摘要（我们实验过，收益非常有限）、假设性文档嵌入（hypothetical document embedding）、基于摘要的索引（我们评估过，效果偏低）。这些方法与本文方案不同。",
+            "html": "<p>It is worth noting that other approaches to using context to improve retrieval have been proposed in the past: <a href=\"https://aclanthology.org/W02-0405.pdf\" target=\"_blank\" rel=\"noopener\">adding generic document summaries to chunks</a> (we experimented and saw very limited gains), <a href=\"https://arxiv.org/abs/2212.10496\" target=\"_blank\" rel=\"noopener\">hypothetical document embedding</a>, and <a href=\"https://www.llamaindex.ai/blog/a-new-document-summary-index-for-llm-powered-qa-systems-9a32ece2f9ec\" target=\"_blank\" rel=\"noopener\">summary-based indexing</a> (we evaluated and saw low performance). These methods differ from what is proposed in this post.</p>"
+          },
+          {
+            "type": "bilingual",
+            "en": "Of course, it would be far too much work to manually annotate the thousands or even millions of chunks in a knowledge base. To implement Contextual Retrieval, we turn to Claude. We've written a prompt that instructs the model to provide concise, chunk-specific context that explains the chunk using the context of the overall document. We used the following Claude 3 Haiku prompt to generate context for each chunk.",
+            "zh": "手工为成千上万甚至数百万个块标注上下文显然不现实。实现 Contextual Retrieval，我们转向 Claude：写了一个提示，让模型基于整篇文档为每个块生成简洁的块专属上下文。我们用以下 Claude 3 Haiku 提示为每个块生成上下文："
+          },
+          {
+            "type": "code",
+            "code": "<document>\n{{WHOLE_DOCUMENT}}\n</document>\nHere is the chunk we want to situate within the whole document\n<chunk>\n{{CHUNK_CONTENT}}\n</chunk>\nPlease give a short succinct context to situate this chunk within the overall document for the purposes of improving search retrieval of the chunk. Answer only with the succinct context and nothing else.",
+            "language": "text"
+          },
+          {
+            "type": "bilingual",
+            "en": "The resulting contextual text, usually 50-100 tokens, is prepended to the chunk before embedding it and before creating the BM25 index.",
+            "zh": "生成的上下文文本通常只有 50-100 个 token，会在嵌入该块与构建 BM25 索引之前前置到块前。"
+          },
+          {
+            "type": "image",
+            "src": "assets/contextual-retrieval-preprocessing.webp",
+            "alt": "Contextual Retrieval preprocessing flow",
+            "caption": "Contextual Retrieval is a preprocessing technique that improves retrieval accuracy."
+          },
+          {
+            "type": "bilingual",
+            "en": "Contextual Retrieval is uniquely possible at low cost with Claude, thanks to the special prompt caching feature mentioned above. With prompt caching, you don't need to pass in the reference document for every chunk: you simply load the document into the cache once and then reference the previously cached content. Assuming 800 token chunks, 8k token documents, 50 token context instructions, and 100 tokens of context per chunk, the one-time cost to generate contextualized chunks is $1.02 per million document tokens.",
+            "zh": "Contextual Retrieval 之所以能以低成本在 Claude 上落地，离不开上文提到的 prompt caching：你不必为每个块重复传入参考文档，只需把文档加载进缓存一次，然后引用已缓存内容。按 800 token 的块、8k token 的文档、50 token 的上下文指令、每块 100 token 上下文计算，生成上下文化块的一次性成本为每百万文档 token 1.02 美元。"
+          },
+          {
+            "type": "bilingual",
+            "en": "We experimented across various knowledge domains (codebases, fiction, ArXiv papers, Science Papers), embedding models, retrieval strategies, and evaluation metrics. The graphs show the average performance across all knowledge domains with the top-performing embedding configuration (Gemini Text 004) and retrieving the top-20-chunks. We use 1 minus recall@20 as our evaluation metric, which measures the percentage of relevant documents that fail to be retrieved within the top 20 chunks. You can see the full results in the appendix - contextualizing improves performance in every embedding-source combination we evaluated.",
+            "zh": "我们在多个知识域（代码库、小说、ArXiv 论文、科学论文）、多种嵌入模型、检索策略与评估指标上做了实验。图表展示所有知识域的平均表现，使用表现最好的嵌入配置（Gemini Text 004）并取 top-20 块；评估指标为 1 减 recall@20，即相关文档未在前 20 块中命中的比例。完整结果见附录——上下文化在我们评估的每种「嵌入-来源」组合中都有提升。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Our experiments showed that: Contextual Embeddings reduced the top-20-chunk retrieval failure rate by 35% (5.7% → 3.7%). Combining Contextual Embeddings and Contextual BM25 reduced the top-20-chunk retrieval failure rate by 49% (5.7% → 2.9%).",
+            "zh": "实验结果：Contextual Embeddings 使 top-20 块检索失败率降低 35%（5.7% → 3.7%）；Contextual Embeddings 与 Contextual BM25 组合则降低 49%（5.7% → 2.9%）。"
+          },
+          {
+            "type": "image",
+            "src": "assets/contextual-retrieval-performance-49.webp",
+            "alt": "Retrieval failure rate across embedding models",
+            "caption": "Combining Contextual Embedding and Contextual BM25 reduce the top-20-chunk retrieval failure rate by 49%."
+          },
+          {
+            "type": "bilingual",
+            "en": "When implementing Contextual Retrieval, there are a few considerations to keep in mind: chunk boundaries (the choice of chunk size, chunk boundary, and chunk overlap can affect retrieval performance); embedding model (Contextual Retrieval improves performance across all embedding models we tested, with Gemini and Voyage embeddings particularly effective); custom contextualizer prompts (you may achieve even better results with prompts tailored to your specific domain or use case, for example including a glossary of key terms); and number of chunks (we tried delivering 5, 10, and 20 chunks, and found using 20 to be the most performant of these options). Always run evals: response generation may be improved by passing it the contextualized chunk and distinguishing between what is context and what is the chunk.",
+            "zh": "落地时的考量：块边界（块大小、边界与重叠的选择都会影响检索效果）；嵌入模型（Contextual Retrieval 对我们测过的所有嵌入模型都有提升，Gemini 与 Voyage 尤其有效）；自定义上下文生成提示（面向具体领域或场景定制提示可能更好，例如加入知识库中关键术语的词表）；块数量（我们试过传 5、10、20 个块，20 个效果最好）。始终跑 evals：把上下文化块传给模型并区分「哪部分是上下文、哪部分是块本身」，可能进一步提升生成效果。"
+          }
+        ]
+      },
+      {
+        "id": "og-4",
+        "group": "Further boosting performance with Reranking · 用 Reranking 进一步增益",
+        "rows": [
+          {
+            "type": "bilingual",
+            "en": "In a final step, we can combine Contextual Retrieval with another technique to give even more performance improvements. In traditional RAG, the AI system searches its knowledge base to find potentially relevant information chunks. With large knowledge bases, this initial retrieval often returns a lot of chunks - sometimes hundreds - of varying relevance and importance. Reranking is a commonly used filtering technique to ensure that only the most relevant chunks are passed to the model; it provides better responses and reduces cost and latency because the model is processing less information.",
+            "zh": "最后一步，把 Contextual Retrieval 与另一项技术组合，获得进一步增益。传统 RAG 中，系统对知识库的初步检索常返回大量（有时上百个）相关程度参差的块。Reranking（重排序）是常用过滤技术，确保只把最相关的块交给模型——模型处理的信息更少，回答质量更好，成本与延迟也更低。"
+          },
+          {
+            "type": "bilingual",
+            "en": "The key steps are: perform initial retrieval to get the top potentially relevant chunks (we used the top 150); pass the top-N chunks, along with the user's query, through the reranking model; using the reranking model, give each chunk a score based on its relevance and importance to the prompt, then select the top-K chunks (we used the top 20); and pass the top-K chunks into the model as context to generate the final result.",
+            "zh": "关键步骤：初步检索取 top-150 候选块；把 top-N 块连同用户查询送入 reranking 模型；模型按每块与提示的相关性和重要性打分，取 top-20；把 top-20 块作为上下文送入模型生成最终结果。"
+          },
+          {
+            "type": "image",
+            "src": "assets/contextual-retrieval-reranking-pipeline.webp",
+            "alt": "Combine Contextual Retrieval and Reranking",
+            "caption": "Combine Contextual Retrieval and Reranking to maximize retrieval accuracy."
+          },
+          {
+            "type": "bilingual",
+            "en": "There are several reranking models on the market. We ran our tests with the Cohere reranker; Voyage also offers a reranker, though we did not have time to test it. Our experiments showed that, across various domains, adding a reranking step further optimizes retrieval. Specifically, we found that Reranked Contextual Embedding and Contextual BM25 reduced the top-20-chunk retrieval failure rate by 67% (5.7% → 1.9%).",
+            "zh": "市面上有多个 reranking 模型。我们用 Cohere reranker 做了测试（Voyage 也提供 reranker，但没时间测）。实验表明，跨多个领域，加入 reranking 环节都能进一步优化检索。具体而言，经过 reranking 的 Contextual Embedding 与 Contextual BM25 使 top-20 块检索失败率降低 67%（5.7% → 1.9%）。",
+            "html": "<p>There are several reranking models on the market. We ran our tests with the <a href=\"https://cohere.com/rerank\" target=\"_blank\" rel=\"noopener\">Cohere reranker</a>; Voyage <a href=\"https://docs.voyageai.com/docs/reranker\" target=\"_blank\" rel=\"noopener\">also offers a reranker</a>, though we did not have time to test it. Our experiments showed that, across various domains, adding a reranking step further optimizes retrieval. Specifically, we found that Reranked Contextual Embedding and Contextual BM25 reduced the top-20-chunk retrieval failure rate by 67% (5.7% → 1.9%).</p>"
+          },
+          {
+            "type": "image",
+            "src": "assets/contextual-retrieval-performance-67.webp",
+            "alt": "Failure rate after reranking",
+            "caption": "Reranked Contextual Embedding and Contextual BM25 reduces the top-20-chunk retrieval failure rate by 67%."
+          },
+          {
+            "type": "bilingual",
+            "en": "One important consideration with reranking is the impact on latency and cost, especially when reranking a large number of chunks. Because reranking adds an extra step at runtime, it inevitably adds a small amount of latency, even though the reranker scores all the chunks in parallel. There is an inherent trade-off between reranking more chunks for better performance vs. reranking fewer for lower latency and cost. We recommend experimenting with different settings on your specific use case to find the right balance.",
+            "zh": "reranking 的一个重要考量是对延迟与成本的影响，尤其当 rerank 的块很多时。它给运行时多加了一步，即使并行打分也难免带来少量延迟。多 rerank 块以提升效果与少 rerank 块以降低延迟/成本之间存在固有取舍，我们建议在具体场景里实验不同设置，找到平衡点。"
+          }
+        ]
+      },
+      {
+        "id": "og-5",
+        "group": "Conclusion · 结论",
+        "rows": [
+          {
+            "type": "bilingual",
+            "en": "We ran a large number of tests, comparing different combinations of all the techniques described above (embedding model, use of BM25, use of contextual retrieval, use of a reranker, and total # of top-K results retrieved), all across a variety of different dataset types. Here's a summary of what we found: Embeddings+BM25 is better than embeddings on their own; Voyage and Gemini have the best embeddings of the ones we tested; passing the top-20 chunks to the model is more effective than just the top-10 or top-5; adding context to chunks improves retrieval accuracy a lot; reranking is better than no reranking.",
+            "zh": "我们做了大量组合实验，对比上述所有技术（嵌入模型、是否用 BM25、是否用上下文检索、是否用 reranker、top-K 取多少个）在各类数据集上的表现。结论：嵌入+BM25 优于单独嵌入；我们测过的模型中 Voyage 与 Gemini 的嵌入最好；传 top-20 块比 top-10 或 top-5 更有效；给块加上下文能大幅提升检索准确度；reranking 优于不用。"
+          },
+          {
+            "type": "bilingual",
+            "en": "All these benefits stack: to maximize performance improvements, we can combine contextual embeddings (from Voyage or Gemini) with contextual BM25, plus a reranking step, and adding the 20 chunks to the prompt. We encourage all developers working with knowledge bases to use our cookbook to experiment with these approaches to unlock new levels of performance.",
+            "zh": "这些收益可以叠加：要最大化性能提升，就用（Voyage 或 Gemini 的）上下文嵌入 + 上下文 BM25，加一个 reranking 步骤，并把 20 个块放进提示。我们鼓励所有做知识库的开发者用官方 cookbook 实验这些方法，解锁新的性能水平。",
+            "html": "<p>All these benefits stack: to maximize performance improvements, we can combine contextual embeddings (from Voyage or Gemini) with contextual BM25, plus a reranking step, and adding the 20 chunks to the prompt. We encourage all developers working with knowledge bases to use <a href=\"https://platform.claude.com/cookbook/capabilities-contextual-embeddings-guide\" target=\"_blank\" rel=\"noopener\">our cookbook</a> to experiment with these approaches to unlock new levels of performance.</p>"
+          }
+        ]
+      },
+      {
+        "id": "og-6",
+        "group": "Appendix I · 附录 I",
+        "rows": [
+          {
+            "type": "bilingual",
+            "en": "Below is a breakdown of results across datasets, embedding providers, use of BM25 in addition to embeddings, use of contextual retrieval, and use of reranking for Retrievals @ 20. See Appendix II for the breakdowns for Retrievals @ 10 and @ 5 as well as example questions and answers for each dataset.",
+            "zh": "下表按数据集、嵌入提供方、是否叠加 BM25、是否使用上下文检索、是否使用 reranking，展示 Retrievals @ 20 的完整结果；Retrievals @ 10 / @ 5 的细分，以及每个数据集的示例问答，见附录 II。",
+            "html": "<p>Below is a breakdown of results across datasets, embedding providers, use of BM25 in addition to embeddings, use of contextual retrieval, and use of reranking for Retrievals @ 20. See <a href=\"https://assets.anthropic.com/m/1632cded0a125333/original/Contextual-Retrieval-Appendix-2.pdf\" target=\"_blank\" rel=\"noopener\">Appendix II</a> for the breakdowns for Retrievals @ 10 and @ 5 as well as example questions and answers for each dataset.</p>"
+          },
+          {
+            "type": "image",
+            "src": "assets/contextual-retrieval-appendix-results.webp",
+            "alt": "1 minus recall @ 20 across datasets and embedding providers",
+            "caption": "1 minus recall @ 20 results across data sets and embedding providers."
+          }
+        ]
+      }
+    ]
+  },
+  "footer": {
+    "sourceUrl": "https://www.anthropic.com/research/contextual-retrieval",
+    "sourceText": "Introducing Contextual Retrieval"
+  },
+  "glossary": {
+    "entries": [
+      {
+        "word": "Retrieval-Augmented Generation",
+        "ipa": "/",
+        "pos": "术语",
+        "level": "术语",
+        "definitionZh": "检索增强生成：先从知识库检索相关信息，再拼进提示增强生成的方法，简称 RAG。",
+        "collocationExample": "Developers typically enhance an AI model's knowledge using Retrieval-Augmented Generation (RAG).",
+        "exampleZh": "开发者通常用 RAG 为 AI 模型补充知识。"
+      },
+      {
+        "word": "chunk",
+        "ipa": "/tʃʌŋk/",
+        "pos": "noun",
+        "level": "B1",
+        "definitionZh": "文本块：文档切分后参与嵌入与检索的基本片段，通常几百 token。",
+        "collocationExample": "Break down the knowledge base into smaller chunks of text.",
+        "exampleZh": "把知识库切成更小的文本块。"
+      },
+      {
+        "word": "embedding",
+        "ipa": "/ɪmˈbedɪŋ/",
+        "pos": "noun",
+        "level": "B2",
+        "definitionZh": "语义向量表示；把文本或块编码成可比较相似度的向量。",
+        "collocationExample": "Use an embedding model to convert these chunks into vector embeddings that encode meaning.",
+        "exampleZh": "用嵌入模型把块转成编码语义的向量。"
+      },
+      {
+        "word": "BM25",
+        "ipa": "/",
+        "pos": "术语",
+        "level": "术语",
+        "definitionZh": "经典排序函数，基于 TF-IDF 用词法匹配找精确的词/短语匹配，适合含唯一标识或技术词的查询。",
+        "collocationExample": "BM25 is a ranking function that uses lexical matching to find precise word or phrase matches.",
+        "exampleZh": "BM25 是用词法匹配找精确匹配的经典排序函数。"
+      },
+      {
+        "word": "lexical",
+        "ipa": "/ˈleksɪkl/",
+        "pos": "adj.",
+        "level": "C1",
+        "definitionZh": "词法（的）；只依赖词汇表面形式匹配，而非语义表示。",
+        "collocationExample": "A ranking function that uses lexical matching to find precise word or phrase matches.",
+        "exampleZh": "用词法匹配找精确词/短语的排序函数。"
+      },
+      {
+        "word": "reranking",
+        "ipa": "/ˌriːˈræŋkɪŋ/",
+        "pos": "noun",
+        "level": "B2",
+        "definitionZh": "重排序：对初步检索结果重新打分排序，只把最相关块交给模型的过滤技术。",
+        "collocationExample": "Reranking provides better responses and reduces cost and latency because the model is processing less information.",
+        "exampleZh": "Reranking 提升回答质量并降低成本与延迟。"
+      },
+      {
+        "word": "corpus",
+        "ipa": "/ˈkɔːr(p)əs/",
+        "pos": "noun",
+        "level": "C1",
+        "definitionZh": "语料库；RAG 中待切分与索引的文档集合。",
+        "collocationExample": "The corpus of documents.",
+        "exampleZh": "文档语料库。"
+      },
+      {
+        "word": "saturation",
+        "ipa": "/ˌsætəˈreɪʃən/",
+        "pos": "noun",
+        "level": "C1",
+        "definitionZh": "饱和；BM25 对词频施加的函数，防止常见词主导检索结果。",
+        "collocationExample": "BM25 refines this by considering document length and applying a saturation function to term frequency.",
+        "exampleZh": "BM25 通过考虑文档长度并对词频施加饱和函数来改进 TF-IDF。"
+      },
+      {
+        "word": "latency",
+        "ipa": "/ˈlætənsi/",
+        "pos": "noun",
+        "level": "B2",
+        "definitionZh": "延迟；请求发出到得到响应的耗时。",
+        "collocationExample": "Developers can now cache frequently used prompts between API calls, reducing latency by more than 2x.",
+        "exampleZh": "缓存高频提示可把延迟降低 2 倍以上。"
+      },
+      {
+        "word": "prompt caching",
+        "ipa": "/",
+        "pos": "术语",
+        "level": "术语",
+        "definitionZh": "在 API 调用之间缓存高频提示的能力，可显著降低延迟与成本。",
+        "collocationExample": "We released prompt caching for Claude.",
+        "exampleZh": "我们为 Claude 发布了 prompt caching。"
+      }
+    ],
+    "dict": {
+      "rag": {
+        "w": "RAG",
+        "ipa": "",
+        "pos": "术语",
+        "level": "术语",
+        "def": "Retrieval-Augmented Generation 的缩写：先检索相关知识再增强生成。",
+        "eg": "Developers typically enhance an AI model's knowledge using RAG.",
+        "egzh": "开发者通常用 RAG 为模型补充知识。"
+      },
+      "chunk": {
+        "w": "chunk",
+        "ipa": "/tʃʌŋk/",
+        "pos": "noun",
+        "level": "B1",
+        "def": "文档切分后的文本片段，RAG 中检索与编码的基本单位。",
+        "eg": "Break down the corpus into smaller chunks of text.",
+        "egzh": "把语料库切成较小的文本块。"
+      },
+      "embedding": {
+        "w": "embedding",
+        "ipa": "/ɪmˈbedɪŋ/",
+        "pos": "noun",
+        "level": "B2",
+        "def": "语义向量表示；把文本编码成可计算相似度的向量。",
+        "eg": "Use an embedding model to convert chunks into vector embeddings.",
+        "egzh": "用嵌入模型把块转成向量嵌入。"
+      },
+      "vector-database": {
+        "w": "vector database",
+        "ipa": "",
+        "pos": "术语",
+        "level": "术语",
+        "def": "存储向量嵌入并支持按语义相似度搜索的数据库。",
+        "eg": "Store these embeddings in a vector database.",
+        "egzh": "把嵌入存入向量数据库。"
+      },
+      "bm25": {
+        "w": "BM25",
+        "ipa": "",
+        "pos": "术语",
+        "level": "术语",
+        "def": "基于 TF-IDF 的排序函数，用词法匹配找精确词/短语匹配。",
+        "eg": "BM25 uses lexical matching to find precise word or phrase matches.",
+        "egzh": "BM25 用词法匹配找精确匹配。"
+      },
+      "tf-idf": {
+        "w": "TF-IDF",
+        "ipa": "",
+        "pos": "术语",
+        "level": "术语",
+        "def": "词频-逆文档频率；衡量词对文档重要性的方法，是 BM25 的基础。",
+        "eg": "BM25 works by building upon the TF-IDF concept.",
+        "egzh": "BM25 建立在 TF-IDF 概念之上。"
+      },
+      "lexical": {
+        "w": "lexical",
+        "ipa": "/ˈleksɪkl/",
+        "pos": "adj.",
+        "level": "C1",
+        "def": "词法（的）；基于词汇表面形式而非语义的匹配。",
+        "eg": "A ranking function that uses lexical matching.",
+        "egzh": "用词法匹配的排序函数。"
+      },
+      "rank-fusion": {
+        "w": "rank fusion",
+        "ipa": "",
+        "pos": "术语",
+        "level": "术语",
+        "def": "排名融合：把多路检索结果（如 BM25 与向量）合并、去重的技术。",
+        "eg": "Combine and deduplicate results using rank fusion techniques.",
+        "egzh": "用 rank fusion 合并并去重多路结果。"
+      },
+      "saturation": {
+        "w": "saturation",
+        "ipa": "/ˌsætəˈreɪʃən/",
+        "pos": "noun",
+        "level": "C1",
+        "def": "饱和；BM25 对词频施加的函数，防止常见词主导结果。",
+        "eg": "Applying a saturation function to term frequency.",
+        "egzh": "对词频施加饱和函数。"
+      },
+      "corpus": {
+        "w": "corpus",
+        "ipa": "/ˈkɔːr(p)əs/",
+        "pos": "noun",
+        "level": "C1",
+        "def": "语料库；RAG 中待切分与索引的文档集合。",
+        "eg": "The corpus of documents.",
+        "egzh": "文档语料库。"
+      },
+      "reranking": {
+        "w": "reranking",
+        "ipa": "/ˌriːˈræŋkɪŋ/",
+        "pos": "noun",
+        "level": "B2",
+        "def": "对初步检索结果重新打分排序，只保留最相关块的过滤技术。",
+        "eg": "Reranking provides better responses and reduces cost and latency.",
+        "egzh": "Reranking 提升回答质量并降低成本与延迟。"
+      },
+      "latency": {
+        "w": "latency",
+        "ipa": "/ˈlætənsi/",
+        "pos": "noun",
+        "level": "B2",
+        "def": "延迟；请求发出到得到响应的耗时。",
+        "eg": "Prompt caching reduces latency by more than 2x.",
+        "egzh": "Prompt caching 把延迟降低 2 倍以上。"
+      },
+      "prompt-caching": {
+        "w": "prompt caching",
+        "ipa": "",
+        "pos": "术语",
+        "level": "术语",
+        "def": "在 API 调用间缓存高频提示，降低延迟与成本的能力。",
+        "eg": "We released prompt caching for Claude.",
+        "egzh": "我们为 Claude 发布了 prompt caching。"
+      },
+      "contextualized": {
+        "w": "contextualized",
+        "ipa": "/ˈkɑːntɛkstʃuəlaɪzd/",
+        "pos": "adj.",
+        "level": "B2",
+        "def": "加过上下文的；文档级解释性上下文已被前置的。",
+        "eg": "Retrieval over contextualized chunks improves recall in every embedding-source combination we evaluated.",
+        "egzh": "在上下文化的块上检索，在我们评估的每种嵌入-来源组合中都提升召回率。"
+      }
+    },
+    "autowrap": [
+      [
+        "\\bRAG\\b",
+        "",
+        "rag"
+      ],
+      [
+        "\\bembed(dings?|ded)\\b",
+        "",
+        "embedding"
+      ],
+      [
+        "\\bchunks?\\b",
+        "",
+        "chunk"
+      ],
+      [
+        "\\bvector databases?\\b",
+        "",
+        "vector-database"
+      ],
+      [
+        "\\bBM25\\b",
+        "",
+        "bm25"
+      ],
+      [
+        "\\bTF-IDF\\b",
+        "",
+        "tf-idf"
+      ],
+      [
+        "\\blexical\\b",
+        "",
+        "lexical"
+      ],
+      [
+        "\\brank fusion\\b",
+        "",
+        "rank-fusion"
+      ],
+      [
+        "\\bsaturation\\b",
+        "",
+        "saturation"
+      ],
+      [
+        "\\bcorpus\\b",
+        "",
+        "corpus"
+      ],
+      [
+        "\\brerank(ing|er|ers|s)?\\b",
+        "",
+        "reranking"
+      ],
+      [
+        "\\blatency\\b",
+        "",
+        "latency"
+      ],
+      [
+        "\\bcontextualiz(ed|ing|er)\\b",
+        "",
+        "contextualized"
+      ],
+      [
+        "\\bprompt caching\\b",
+        "i",
+        "prompt-caching"
+      ]
+    ]
+  }
+}

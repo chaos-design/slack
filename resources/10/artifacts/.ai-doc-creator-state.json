@@ -1,0 +1,34 @@
+{
+  "resources": {
+    "bilingual-reader:introducing-advanced-tool-use-for-claude": {
+      "skill": "bilingual-reader",
+      "slug": "introducing-advanced-tool-use-for-claude",
+      "status": "confirmed",
+      "markdownPath": "resources/10/introducing-advanced-tool-use-for-claude.md",
+      "source": "https://www.anthropic.com/research/advanced-tool-use",
+      "sourceType": "url",
+      "generatedAt": "2026-12-18T12:57:40Z",
+      "confirmed": true,
+      "confirmedAt": "2026-12-18T13:28:38Z",
+      "confirmedBy": "user-session",
+      "confirmationNotes": "正文、格式、图片、代码块、链接已确认"
+    },
+    "bilingual-reader:introducing-contextual-retrieval": {
+      "skill": "bilingual-reader",
+      "slug": "introducing-contextual-retrieval",
+      "status": "confirmed",
+      "markdownPath": "resources/10/introducing-contextual-retrieval.md",
+      "source": "https://www.anthropic.com/research/contextual-retrieval",
+      "sourceType": "url",
+      "generatedAt": "2026-12-18T10:18:25Z",
+      "confirmed": true,
+      "confirmedAt": "2026-12-18T10:19:57Z",
+      "confirmedBy": "user-session",
+      "confirmationNotes": "正文、格式、图片、代码块、链接已人工确认"
+    }
+  },
+  "parallel": {
+    "allowed": false,
+    "tasks": []
+  }
+}

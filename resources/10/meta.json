@@ -1,0 +1,53 @@
+{
+  "id": "10",
+  "source": "https://www.anthropic.com/research/advanced-tool-use",
+  "sourceType": "url",
+  "studies": [
+    {
+      "title": "Introducing advanced tool use for Claude：为 Claude 引入高级工具使用",
+      "name": "为 Claude 引入高级工具使用",
+      "description": "Anthropic 发布 Claude 开发者平台三大高级工具能力：Tool Search Tool 按需发现数千工具以保留上下文，Programmatic Tool Calling 用代码编排工具调用以降低推理开销，Tool Use Examples 以示例统一工具用法标准。",
+      "tags": [
+        "Claude Developer Platform",
+        "Tool Use",
+        "MCP",
+        "Context Engineering"
+      ],
+      "path": "introducing-advanced-tool-use-for-claude",
+      "language": "zh-CN",
+      "createdAt": "2026-12-18 17:50:29",
+      "updatedAt": "2026-12-18 17:50:29"
+    },
+    {
+      "title": "Introducing Contextual Retrieval：上下文检索",
+      "name": "Introducing Contextual Retrieval：上下文检索",
+      "description": "Anthropic 提出 Contextual Retrieval：用 Contextual Embeddings 与 Contextual BM25 为每个块前置文档级解释性上下文，把 top-20 检索失败率降低 49%，叠加 reranking 后降低 67%。",
+      "tags": [
+        "RAG",
+        "Contextual Retrieval",
+        "Context Engineering",
+        "检索系统"
+      ],
+      "path": "introducing-contextual-retrieval",
+      "language": "zh-CN",
+      "source": "https://www.anthropic.com/research/contextual-retrieval",
+      "sourceType": "url",
+      "createdAt": "2026-12-18 18:18:25",
+      "updatedAt": "2026-12-19 17:20:00"
+    }
+  ],
+  "slides": [
+    {
+      "id": "1",
+      "path": "introducing-advanced-tool-use-for-claude",
+      "createdAt": "2026-12-18 17:50:29",
+      "updatedAt": "2026-12-20 10:54:23"
+    },
+    {
+      "id": "2",
+      "path": "introducing-contextual-retrieval",
+      "createdAt": "2026-12-18 18:18:25",
+      "updatedAt": "2026-12-20 10:54:23"
+    }
+  ]
+}
