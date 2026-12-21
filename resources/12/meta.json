@@ -1,0 +1,30 @@
+{
+  "id": "12",
+  "source": "https://claude.com/resources/articles/building-always-on-agents",
+  "sourceType": "url",
+  "studies": [
+    {
+      "title": "Building always-on agents：常驻 Agent 架构",
+      "name": "常驻 Agent 架构",
+      "description": "Anthropic 拆解常驻 Agent 的五个核心原语——事件收件箱、定时器、记忆、权限、发件箱：run 与 session 的运行循环、inbox 作为事实来源与单 worker、scheduler 轮询定时器、记忆只存查不到第二次的内容、凭据代理 / auto mode / deferred tool call 权限三件套、outbox 节奏化投递，以及 Claude Managed Agents 托管路径与单 agent 起步的架构收束。",
+      "tags": [
+        "AI Agent",
+        "Agentic 架构",
+        "Claude Platform",
+        "工程实践"
+      ],
+      "path": "building-always-on-agents",
+      "language": "zh-CN",
+      "createdAt": "2026-12-21 11:10:00",
+      "updatedAt": "2026-12-21 11:10:00"
+    }
+  ],
+  "slides": [
+    {
+      "id": "1",
+      "path": "building-always-on-agents",
+      "createdAt": "2026-12-21 11:10:00",
+      "updatedAt": "2026-12-21 11:14:09"
+    }
+  ]
+}

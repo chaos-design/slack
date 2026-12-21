@@ -1,0 +1,3 @@
+{"event": "markdown_generated", "at": "2026-12-21T02:58:18Z", "skill": "bilingual-reader", "slug": "building-always-on-agents", "resourceKey": "bilingual-reader:building-always-on-agents", "markdownPath": "resources/12/building-always-on-agents.md"}
+{"event": "markdown_confirmed", "at": "2026-12-21T03:14:09Z", "skill": "bilingual-reader", "slug": "building-always-on-agents", "resourceKey": "bilingual-reader:building-always-on-agents", "reviewer": "agent-session"}
+{"event": "parallel_generation_ready", "at": "2026-12-21T03:14:09Z", "gateSkill": "bilingual-reader", "gateSlug": "building-always-on-agents", "tasks": [{"skill": "content-slides", "status": "ready", "gateSkill": "bilingual-reader"}]}

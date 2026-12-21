@@ -1,0 +1,1718 @@
+{
+  "pageTitle": "常驻 Agent 架构：五个原语如何让它「一直在线」",
+  "headerTitle": "Building <span>Always-On Agents</span>",
+  "metadata": {
+    "title": "Building always-on agents",
+    "sourceUrl": "https://claude.com/resources/articles/building-always-on-agents",
+    "fetchedAt": "2026-12-21 10:58:18",
+    "publishedAt": "2026-11-13"
+  },
+  "article": {
+    "title": "Building always-on agents",
+    "sourceUrl": "https://claude.com/resources/articles/building-always-on-agents",
+    "fetchedAt": "2026-12-21 10:58:18",
+    "publishedAt": "2026-11-13",
+    "author": "William Hu",
+    "tags": [
+      "AI Agent",
+      "Agentic 架构",
+      "Claude Platform",
+      "工程实践"
+    ],
+    "anchors": [
+      {
+        "id": "og-1",
+        "label": "引言：为什么现在"
+      },
+      {
+        "id": "og-2",
+        "label": "运行循环"
+      },
+      {
+        "id": "og-3",
+        "label": "核心原语与事件收件箱"
+      },
+      {
+        "id": "og-4",
+        "label": "定时器"
+      },
+      {
+        "id": "og-5",
+        "label": "记忆"
+      },
+      {
+        "id": "og-6",
+        "label": "权限"
+      },
+      {
+        "id": "og-7",
+        "label": "发件箱"
+      },
+      {
+        "id": "og-8",
+        "label": "整体拼合与托管"
+      },
+      {
+        "id": "og-9",
+        "label": "单 Agent vs 多 Agent"
+      }
+    ]
+  },
+  "hero": {
+    "title": "Building always-on agents",
+    "meta": "Claude Platform · Best Practices · William Hu · 2026-11-13",
+    "en": "An always-on agent is not actually always on: it runs as a repeating cycle of brief runs separated by long stretches asleep, and five primitives decide what carries over.",
+    "zh": "常驻 Agent 其实并非「一直在线」：它以「短 run + 长睡眠」的循环运行，五个核心原语决定何时醒来、什么得以延续、工作如何触达用户。"
+  },
+  "summary": {
+    "lead": "常驻 Agent 是<b>有状态且主动</b>的：跨会话管理上下文、无需直接监督也能行动。文章拆解支撑它的五个原语——事件收件箱、定时器、记忆、权限、发件箱——以及两种构建路径：自研（Messages API / Agent SDK）与托管（Claude Managed Agents）。",
+    "cards": [
+      {
+        "icon": "01",
+        "title": "Run 与 Session",
+        "body": "「常驻」是用户体验描述：agent 实际以短 run 交替长睡眠循环。run 接收事件、完成任务、写回状态；run 发生在 session（消息与工具调用的记录）内。"
+      },
+      {
+        "icon": "02",
+        "title": "事件收件箱",
+        "body": "持久列表让所有事件源集中写入，单个 worker 既不丢事件也不重复启动 run：handler 快速 ACK、inbox 是事实来源、单一活跃 worker、事件批量合并。"
+      },
+      {
+        "icon": "03",
+        "title": "定时器",
+        "body": "follow-up（agent 自设截止点）与 schedule（已知节律的周期任务）存于独立表；scheduler 固定轮询，到期才写事件唤醒 worker。"
+      },
+      {
+        "icon": "04",
+        "title": "记忆",
+        "body": "只存查不到第二次的内容，外部系统只存指针；四类：用户指令、用户笔记、历史消息、任务进度；再加 dreaming 回顾会话、策展记忆。"
+      },
+      {
+        "icon": "05",
+        "title": "权限",
+        "body": "风险最大的原语：无人值守却持有用户凭据。凭据代理注入、auto mode 分类器拦高风险动作、deferred tool call 挂起等用户批准。"
+      },
+      {
+        "icon": "06",
+        "title": "发件箱",
+        "body": "完成的工作等 dispatcher 投递，用户拿结果而非逐步流；run 有三种结束方式；消息量要调优——从安静开始，慢慢「挣」到用户注意力。"
+      }
+    ],
+    "keyPoints": [
+      {
+        "label": "核心判断",
+        "text": "「always-on」是用户体验描述而非运行事实：架构是「短 run + 长睡眠」的无限循环，五个原语分别决定 agent 何时醒来、什么跨 run 延续、行动受何约束、结果如何送达。"
+      },
+      {
+        "label": "设计原则",
+        "text": "inbox 是唯一事实来源且同一时间只有一个活跃 worker；定时器与 inbox 分离存储，inbox 只装「现在就该干」的事件；事件批量合并，连发消息只回一次。"
+      },
+      {
+        "label": "边界规则",
+        "text": "记忆只存查不到第二次的内容，已在外部系统的只存指针；每次 run 的初始上下文开销要精简并用 prompt caching 降本；需要持久的细节要顺手写入记忆，因为 compaction 与新 session 都会丢细节。"
+      },
+      {
+        "label": "安全与投递",
+        "text": "权限是风险最大处：凭据代理、auto mode 与 deferred tool call 三件套；outbox 控制消息节奏，原则是从安静开始、逐步赢得用户注意力。"
+      }
+    ]
+  },
+  "framework": {
+    "title": "文章逻辑框架",
+    "nodes": [
+      {
+        "id": "fw-1",
+        "label": "背景与定义",
+        "summary": "常驻 Agent 有状态、主动；模型判断力变强 + 长程智能变便宜（Opus 5.5 长程基准成本降 78%）让它变得可行。"
+      },
+      {
+        "id": "fw-2",
+        "label": "运行循环",
+        "summary": "短 run 与长睡眠交替；run 在 session 内接收事件、完成任务、写回状态，循环无限重复。"
+      },
+      {
+        "id": "fw-3",
+        "label": "事件收件箱",
+        "summary": "持久列表 + handler + worker 三组件：去重、状态跟踪、单一活跃 worker、批量合并事件。"
+      },
+      {
+        "id": "fw-4",
+        "label": "定时器",
+        "summary": "follow-up 与 schedule 独立存储；scheduler 轮询、到期写事件唤醒 worker，定时器自身不启动 run。"
+      },
+      {
+        "id": "fw-5",
+        "label": "记忆",
+        "summary": "独立持久存储，只存查不到第二次的内容；用户指令/用户笔记/历史消息/任务进度四类，加 dreaming 策展。"
+      },
+      {
+        "id": "fw-6",
+        "label": "上下文窗口",
+        "summary": "系统提示词 + 工具定义 + 记忆文件是每次 run 的固定开销：保持精简、prompt caching 降本，session 过长则 compaction 或新开。"
+      },
+      {
+        "id": "fw-7",
+        "label": "权限",
+        "summary": "风险最大的原语：凭据代理注入、auto mode 分类器、deferred tool call 挂起等批准，三类组件与常规 agent 相同。"
+      },
+      {
+        "id": "fw-8",
+        "label": "发件箱",
+        "summary": "完成工作等 dispatcher 投递；run 三种结束方式；消息量用 evals 调优，从安静开始。"
+      },
+      {
+        "id": "fw-9",
+        "label": "拼合与收束",
+        "summary": "事件→run→outbox→用户回复成闭环；托管方案托管记忆/可靠性/安全，单 agent 起步、够宽才拆多 agent。"
+      }
+    ],
+    "edges": [
+      {
+        "from": "fw-1",
+        "to": "fw-2"
+      },
+      {
+        "from": "fw-2",
+        "to": "fw-3"
+      },
+      {
+        "from": "fw-3",
+        "to": "fw-4"
+      },
+      {
+        "from": "fw-4",
+        "to": "fw-5"
+      },
+      {
+        "from": "fw-5",
+        "to": "fw-6"
+      },
+      {
+        "from": "fw-6",
+        "to": "fw-7"
+      },
+      {
+        "from": "fw-7",
+        "to": "fw-8"
+      },
+      {
+        "from": "fw-8",
+        "to": "fw-9"
+      }
+    ]
+  },
+  "sections": [
+    {
+      "num": "1",
+      "toc": "运行循环",
+      "title": "「常驻」背后的运行循环",
+      "rows": [
+        {
+          "en": "An always-on agent runs as a repeating cycle of brief <span class=\"w\" data-k=\"run\">runs</span> separated by long stretches asleep. An always-on agent is not actually \"always on.\" This is just a description of the user experience.",
+          "zh": "「常驻」是用户体验的描述，不是运行事实：agent 实际以「短 run + 长睡眠」的循环反复运行。理解这一点是全文的地基——后面所有原语都是在管理这个循环：何时醒来、醒来后能用什么、做完后留下什么。"
+        },
+        {
+          "en": "Each period of work is called a run: the agent receives an event, completes its task, and then saves information about what happened. A run works inside a <span class=\"w\" data-k=\"session\">session</span>, which is the transcript of messages and tool calls. Once the run is finished, the agent goes back to sleep, and the cycle repeats indefinitely.",
+          "zh": "两个术语撑起整个架构：run——一段「接收事件 → 完成任务 → 写回状态」的工作周期；session——消息与工具调用的记录，run 在其中发生。延续先前工作的（如用户回复）恢复旧 session，其余开新 session。run 结束后回到睡眠，循环无限重复。"
+        }
+      ]
+    },
+    {
+      "num": "2",
+      "toc": "五大核心原语",
+      "title": "五个核心原语与两种构建路径",
+      "rows": [
+        {
+          "en": "The surrounding architecture of an always-on agent has five core primitives: an event inbox, timers, memory, permissions, and an outbox.",
+          "zh": "周边架构由五个原语构成，各管一段：事件收件箱管「何时被唤醒」、定时器管「何时主动醒来」、记忆管「什么延续」、权限管「允许做什么」、发件箱管「结果如何送达」。"
+        },
+        {
+          "en": "You can custom build these using the Messages API or Agent SDK, or use Claude Managed Agents (beta) to run the loop and access hosted components for scheduling, memory, and permissions. The first option provides you the most flexibility, but also the most ownership, over the agent infrastructure. The second option can accelerate your build, but you may still need to build some pieces yourself.",
+          "zh": "两条构建路径：自研（Messages API / Agent SDK）给最大灵活性，但对 agent 基础设施的 ownership 也最大；Claude Managed Agents（beta）托管调度、记忆与权限组件，能加速构建，但 follow-up 定时器、inbox、outbox 等部件仍需自建。正文按自研展开，托管方案放在结尾。"
+        }
+      ]
+    },
+    {
+      "num": "3",
+      "toc": "事件收件箱",
+      "title": "事件收件箱：把事件源与 worker 解耦",
+      "rows": [
+        {
+          "en": "The event inbox is a durable list that every event source writes to, so a single worker can start runs without losing or duplicating events. Most AI agents only run when the user sends a message. In contrast, always-on agents can be triggered by many types of events, including webhooks, scheduled tasks, and background jobs.",
+          "zh": "收件箱是一条持久列表：所有事件源写入它，单个 worker 就能启动 run，既不丢事件也不重复启动。普通 agent 只在用户发消息时运行；常驻 agent 可被 webhook、定时任务、后台作业等触发。让各源直接调用 agent 的诱人做法会翻车：同时到达的两个事件会启动互相竞争的 run，一次崩溃可能让事件彻底丢失。"
+        },
+        {
+          "en": "The simplest version has three components: a durable list of events, usually a database table; a handler, usually an HTTP endpoint, that writes events to the list; and a worker, usually a background service, that reads from the list. The inbox should track the status of each event, and events can be deduplicated based on unique identifiers from the source.",
+          "zh": "最简版本三件套：持久事件列表（通常是数据库表）、handler（通常是 HTTP 端点，负责写入）、worker（通常是后台服务，负责读取）。inbox 跟踪每个事件的状态，可按来源唯一标识去重；建议从一个用户一个 inbox 起步，需要更多并行度再拆。"
+        },
+        {
+          "en": "The handler should acknowledge events quickly. ... The inbox should be the source of truth. ... An inbox should only have one active worker at a time. ... The worker should batch pending events together. For example, if the user sends several messages in a row, the worker can merge them into a single run, so the agent only needs to reply once.",
+          "zh": "四条最佳实践：① handler 快速 ACK——webhook 等来源把慢响应当失败；深度校验（如提示注入检测）放到 run 内做；② inbox 是事实来源——worker 醒来先拉最新事件，worker 中途死了新 worker 能领到同一事件重试；③ 每个 inbox 同一时间只有一个活跃 worker，防止两个 run 重复劳动或互相覆盖；④ worker 批量合并 pending 事件——用户连发几条消息合成一个 run，agent 只需回一次。"
+        }
+      ]
+    },
+    {
+      "num": "4",
+      "toc": "定时器",
+      "title": "定时器：让 Agent 主动醒来",
+      "rows": [
+        {
+          "en": "Timers generally fall into one of two categories: follow-ups or schedules. A follow-up is a deadline that the agent sets for itself, such as checking in on a reply. A schedule, on the other hand, is a recurring task that happens on a known cadence, such as a daily newsletter. Timers live in their own durable store, usually another database table, separate from the inbox. The inbox should only hold events that are ready to be worked on.",
+          "zh": "定时器分两类：follow-up——agent 给自己设的截止点（如「回头查一下回复」）；schedule——按已知节律发生的周期任务（如每日 newsletter）。定时器有自己的持久存储（通常又是一张数据库表），与 inbox 分开：inbox 只装「现在就该干活」的事件。两者 schema 相近，但 schedule 还要记录自己的周期。"
+        },
+        {
+          "en": "A timer doesn't initiate a run on its own. Instead, a scheduler, usually a background service, polls the store at a fixed interval and fires anything that's due. On each pass, the scheduler: scans the store and finds timers that are due; updates each timer based on its category (a follow-up should be marked as done; a schedule should get its due time updated to the next occurrence); adds an event to the inbox and wakes the worker.",
+          "zh": "定时器自己不启动 run：scheduler（通常是后台服务）按固定间隔轮询存储、触发到期项。每轮三步：找出到期定时器 → 按类别更新（follow-up 标记完成；schedule 推进到下一次发生时间）→ 向 inbox 写一个事件并唤醒 worker。scheduler 可以自建，也可以用持久执行引擎。"
+        }
+      ]
+    },
+    {
+      "num": "5",
+      "toc": "记忆",
+      "title": "记忆：存什么、不存什么",
+      "rows": [
+        {
+          "en": "Always-on agents work across many disjointed runs and rely on memory to maintain continuity. Similar to the event inbox and timers, memory should have its own store. For an always-on agent, the directories should map to durable storage, usually a database or an object store. This way memories outlive the worker. As a rule of thumb, memory should only hold what the agent can't look up again. If something already lives in another system, such as an issue tracker, you should save a pointer instead.",
+          "zh": "常驻 agent 跨许多互不连续的 run 工作，连续性靠记忆。记忆也应有自己的独立存储——在本司产品（Claude Code 的 auto memory、Messages API 的 memory tool）里实现为一组文件目录；对常驻 agent，这些目录要映射到持久存储（数据库或对象存储），让记忆活得比 worker 久。经验法则：只存查不到第二次的内容；已在别的系统里的（如 issue tracker），存指针即可。"
+        },
+        {
+          "en": "User instructions: Any instructions from the user about agent behavior should be saved in their own file and loaded at the start of every run. ... User notes: The agent should save what it's learned about the user ... Past messages: The agent should keep track of what it's already told the user so nothing is repeated. ... Task progress: For each ongoing task, the agent should keep a progress file that covers what's been done and what's left.",
+          "zh": "四类该存的记忆：用户指令——用户关于 agent 行为的要求存进专属文件，每次 run 开始加载（用户不会总在场指挥）；用户笔记——学到的角色、偏好、给过的纠正，从一个文件长到多个小文件，每次只加载索引、按需取细节；历史消息——记录已告知用户什么，避免重复；任务进度——每个进行中任务一个进度文件（做了什么、剩什么），新 run 读后即续。"
+        },
+        {
+          "en": "You can also add dreaming, which reviews past sessions to curate memories. Dreaming can replace outdated entries and find patterns that only show up across many runs.",
+          "zh": "还可以加 dreaming：回顾过去会话、策展记忆——替换过期条目，发现只有跨多个 run 才显现的模式。记忆管理从「run 中随手写」升级为「事后系统整理」。"
+        }
+      ]
+    },
+    {
+      "num": "6",
+      "toc": "上下文窗口",
+      "title": "Inside the context window：固定开销与延续策略",
+      "rows": [
+        {
+          "en": "Before doing any work, the agent loads the system prompt, tool definitions, and memory files. This initial context \"overhead\" is included in every run, so we recommend keeping it lean and using prompt caching to lower costs.",
+          "zh": "开工前，agent 先加载系统提示词、工具定义与记忆文件——这份初始「开销」每个 run 都要付一遍。两个动作：保持精简；用 prompt caching 降低成本。常驻场景下 run 数量多，这笔固定开销被放大，尤须克制。"
+        },
+        {
+          "en": "A new session starts only with this context overhead and the events that triggered the run. An existing session, on the other hand, brings back the messages and tool calls from its earlier runs. If a session becomes too long, you can either compact the older messages or start a new session. Both approaches lose detail, so anything that needs to persist should be saved to memory along the way.",
+          "zh": "新 session 只有固定开销 + 触发事件；旧 session 会带回此前的消息与工具调用。session 过长时两条路：compact 旧消息，或开新 session——两者都会丢细节。所以推论很硬：需要持久的一切，必须沿途写进记忆，不能指望 session 自己记住。"
+        }
+      ]
+    },
+    {
+      "num": "7",
+      "toc": "权限",
+      "title": "权限：风险最大的原语",
+      "rows": [
+        {
+          "en": "Permissions are where always-on agents carry the most risk. A run holds the user's access and, by design, operates unattended. For each tool call, the agent needs to decide whether to proceed on its own, block it, or wait for approval.",
+          "zh": "权限是常驻 agent 风险最大的地方：run 持有用户访问权限，且设计上无人值守。每个工具调用都要三选一：自己放行、拦截、或等批准。组件与其他 agent 相同，但「无人值守」把每个选择的后果放大了。"
+        },
+        {
+          "en": "Credential store: Always-on agents often need sensitive user credentials like passwords or access tokens to be useful. The recommended pattern is a proxy outside the agent's environment that adds credentials to outgoing requests. The agent sends requests without credentials, and the proxy injects the real credentials before forwarding.",
+          "zh": "凭据存储：常驻 agent 要实用，往往需要用户的敏感凭据（密码、访问令牌）。推荐模式是环境外部的凭据代理：agent 发不带凭据的请求，代理转发前注入真实凭据——凭据不落进 agent 可触及的上下文。"
+        },
+        {
+          "en": "Auto mode uses classifiers to review higher-risk actions and block the ones they identify as dangerous so Claude can find a safer approach. User review, however, is still necessary for the most important decisions. ... When a call is deferred, the run ends and the session is saved mid-call. The request is shown to the user ... and their answer comes back as an event in the inbox. That event starts a new run, which resumes the saved session with the user's input.",
+          "zh": "auto mode 让 agent 在缺乏用户常在线场时仍可工作：分类器审查高风险动作、拦下危险项，让模型另找更安全路径——但最关键的决策仍需人工复核。deferred tool call 把「等批准」做成了一等机制：调用挂起时 run 结束、session 在调用中途保存；请求展示给用户（如 MCP Apps 交互卡片），回答作为 inbox 事件回来，新 run 带着输入恢复保存的 session；挂起期间 worker 照处理其他事件，agent 不阻塞。"
+        }
+      ]
+    },
+    {
+      "num": "8",
+      "toc": "发件箱",
+      "title": "发件箱：交付结果而非过程流",
+      "rows": [
+        {
+          "en": "The outbox is where an always-on agent's finished work waits to be delivered, so the user gets the outcome rather than a live stream of every step. Always-on agents, on the other hand, do most of their work in the background. The user gets the outcome and a few details, rather than the entire step-by-step breakdown.",
+          "zh": "发件箱让完成的工作等待投递：用户拿到的是结果与少量细节，不是每一步的实时流。普通 agent 边生成边流式推送；常驻 agent 大部分工作在后台完成，交付形态自然不同。"
+        },
+        {
+          "en": "A run can end in one of three ways: The agent sends a message to the outbox, the agent decides that nothing needs to be sent, or the agent uses a deferred tool call to request permission or additional input. Most always-on agents can get by with a \"send\" tool that delivers the message directly to the user. You only need a formal outbox when you want to pace your agent's messages or allow your agent to recover from errors.",
+          "zh": "run 有三种结束方式：向 outbox 发消息；判断什么都不用发；用 deferred tool call 请求权限或补充输入。多数 agent 一个「send」工具直接投递就够；只有想控制消息节奏、或让 agent 能从错误中恢复时，才需要正式 outbox：一张与 inbox 对等的发出消息表 + dispatcher（类似 worker 的后台服务），读 pending、决定投递、发给用户。"
+        }
+      ]
+    },
+    {
+      "num": "9",
+      "toc": "整体拼合",
+      "title": "拼合、托管与多 Agent 边界",
+      "rows": [
+        {
+          "en": "Every run starts with an event from the inbox, whether it's a user message, a webhook, or a timer. ... The agent reads its memory to get a baseline, works within its permissions to take actions, and then updates its memory with anything it has learned. Once the run is finished, the agent pushes a row to the outbox, and the dispatcher delivers the message to the user. Together, these form a cycle. ... Each run is brief, but the cycle keeps going indefinitely, and that's what makes the agent feel like it's always on.",
+          "zh": "五个原语拼成一个闭环：inbox 事件（用户消息 / webhook / 定时器）→ worker 启动 run → agent 读记忆打底、在权限内行动、写回学到的 → outbox 一行 + dispatcher 投递 → 用户回复又成 inbox 事件。每段 run 很短，循环无限延续——这正是「常驻」感的来源。"
+        },
+        {
+          "en": "Claude Managed Agents helps resolve some of the most challenging aspects of always-on agents such as memory, reliability, and security. ... Claude Managed Agents decouples the brain from the hands, meaning the harness, the sandbox, and the session log are separate. ... You can use scheduled deployments for a schedule timer, which starts a session directly without going through the inbox. You still build follow-up timers, the inbox, and, if you need one, the outbox, as described above.",
+          "zh": "托管路径：Claude Managed Agents 托管记忆 store（Anthropic 构建与托管、跨 run 同步、全量版本化、可只读、dreaming 研究预览）并「脑手分离」——harness、沙箱、会话日志各自独立，沙箱挂了另起一个，harness 挂了从日志最后一事件恢复；凭据由 vault 管，permission policies 拦危险动作。scheduled deployments 直接开 session 充当 schedule 定时器；follow-up 定时器、inbox 与 outbox 仍要自建。"
+        },
+        {
+          "en": "Most agents should start as a single agent, and only split work across multiple agents when the task is broad enough to justify the extra tokens.",
+          "zh": "架构收束：多数 agent 应从单 agent 起步；只有任务宽到足以支付额外 token 成本时，才把工作拆给多个 agent。"
+        }
+      ]
+    },
+    {
+      "num": "10",
+      "toc": "原语速览",
+      "title": "五个原语各管什么：一张表说清",
+      "rows": [
+        {
+          "en": "Event inbox: Holds events that are ready to start a run. A durable list, usually a database table. Read by a worker.",
+          "zh": "事件收件箱——装「现在就能开工」的事件；持久列表（通常数据库表），由 worker 读取。"
+        },
+        {
+          "en": "Timers: Hold follow-ups and schedules until they are due. Stored separately from the inbox. Polled by a scheduler.",
+          "zh": "定时器——暂存 follow-up 与 schedule 直到到期；独立于 inbox 存储，由 scheduler 轮询。"
+        },
+        {
+          "en": "Memory: Carries what the agent can't look up again across runs. A directory of files on durable storage, usually a database or object store. Used by the agent during each run.",
+          "zh": "记忆——承载 agent 查不到第二次的内容；持久存储上的文件目录（通常数据库或对象存储），由 agent 在每次 run 中使用。"
+        },
+        {
+          "en": "Permissions: Decide whether each tool call proceeds, is blocked or waits for approval. A credential proxy, auto mode classifiers and deferred tool calls. Applied during the run.",
+          "zh": "权限——决定每个工具调用放行、拦截还是等批准；凭据代理、auto mode 分类器与延迟工具调用，在 run 内执行。"
+        },
+        {
+          "en": "Outbox: Holds outgoing messages until they are delivered. A database table. Delivered by a dispatcher.",
+          "zh": "发件箱——装待发出去的出站消息直到投递；一张数据库表，由 dispatcher 投递。"
+        }
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "question": "事件收件箱最简单的版本由哪三个组件构成？",
+      "options": [
+        "持久事件列表（通常数据库表）、写事件的 handler（通常 HTTP 端点）、读列表的 worker（通常后台服务）",
+        "消息队列、负载均衡器、限流器",
+        "webhook、cron、消息总线",
+        "事件日志、告警器、审计器"
+      ],
+      "answer": 0,
+      "explain": "原文 Event inbox 小节：「The simplest version has three components: a durable list of events, usually a database table; a handler, usually an HTTP endpoint, that writes events to the list; and a worker, usually a background service, that reads from the list。」",
+      "wrongReason": "后三项是通用消息系统组件，不是原文给出的三组件；原文特意强调「通常」形态，便于按实际环境替换。",
+      "sourceAnchor": "事件收件箱"
+    },
+    {
+      "question": "run 被 deferred tool call 挂起后，系统如何恢复执行？",
+      "options": [
+        "run 结束、session 在调用中途保存；用户回答作为 inbox 事件回来，新 run 带着输入恢复保存的 session",
+        "worker 阻塞等待用户回复，期间不处理任何其他事件",
+        "整个 session 被丢弃，新 run 从固定开销重新开始",
+        "定时器每 30 分钟自动重试该调用直到成功"
+      ],
+      "answer": 0,
+      "explain": "原文 Permissions 小节：「When a call is deferred, the run ends and the session is saved mid-call. The request is shown to the user... and their answer comes back as an event in the inbox. That event starts a new run, which resumes the saved session with the user's input. While the deferred call waits for a response, the worker can pick up other events, so the agent isn't blocked.」",
+      "wrongReason": "第二项与原文相反——原文明确 worker 可以同时处理其他事件；第三项与「session saved mid-call」矛盾；第四项原文无定时器重试机制。",
+      "sourceAnchor": "权限"
+    },
+    {
+      "question": "什么时候才需要正式的 outbox（而不只是一个 send 工具）？",
+      "options": [
+        "当需要控制 agent 的消息节奏、或让 agent 能从错误中恢复时",
+        "所有常驻 agent 都必须使用 outbox",
+        "当 agent 的工具数量超过 10 个时",
+        "当用户订阅多个聊天渠道时"
+      ],
+      "answer": 0,
+      "explain": "原文 Outbox 小节：「Most always-on agents can get by with a \"send\" tool that delivers the message directly to the user. You only need a formal outbox when you want to pace your agent's messages or allow your agent to recover from errors.」",
+      "wrongReason": "第二项与「most can get by with a send tool」矛盾；第三、四项原文没有该触发条件。",
+      "sourceAnchor": "发件箱"
+    },
+    {
+      "question": "Claude Managed Agents 路径下，哪些部件仍然需要开发者自建？",
+      "options": [
+        "follow-up 定时器、事件收件箱，以及（如需要）outbox；schedule 定时器可用 scheduled deployments 直接开 session",
+        "一切都不需要自建，全部由 Anthropic 托管",
+        "只有 outbox 需要自建",
+        "记忆与凭据仍需自建，托管的只是沙箱"
+      ],
+      "answer": 0,
+      "explain": "原文 Managed option 小节：「You can use scheduled deployments for a schedule timer, which starts a session directly without going through the inbox. You still build follow-up timers, the inbox, and, if you need one, the outbox, as described above.」",
+      "wrongReason": "第二项与「you still build ... as described above」直接矛盾；第三、四项缩小或扩大了原文边界（记忆 store 与 vault/permission policies 均由托管侧承担）。",
+      "sourceAnchor": "整体拼合"
+    }
+  ],
+  "original": {
+    "title": "Building always-on agents",
+    "meta": "Claude Platform · Best Practices · William Hu · 2026-11-13",
+    "groups": [
+      {
+        "id": "og-1",
+        "group": "Introduction · 引言：为什么是现在",
+        "rows": [
+          {
+            "type": "bilingual",
+            "en": "Over the past few months, we've seen a resurgence of always-on agents. Always-on agents are stateful and proactive, meaning they manage context across sessions and take actions without direct supervision. Underneath, they run on the same core loop as other agents.",
+            "zh": "过去几个月，我们看到了常驻 agent（always-on agent）的复兴。它们是有状态（stateful）且主动（proactive）的：跨会话管理上下文，并在没有直接监督的情况下采取行动。而在底层，它们与其他 agent 一样，跑在同一个核心循环上。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Agentic AI architecture is the system design around a model's agent loop: the components that decide when the agent runs, what it can use and remember, what it's allowed to do, and how its work reaches people. The difference is the surrounding architecture, which is built from primitives that control when the agents wake up, what carries over between runs, and how their work reaches the user.",
+            "zh": "什么是 agentic AI 架构？它是指围绕模型 agent 循环的系统设计：由若干组件决定 agent 何时运行、能用什么、记得什么、被允许做什么，以及它的工作如何触达人们。差异在周边架构——它由一组原语（primitives）构成，控制 agent 何时醒来、什么在 run 之间延续、工作如何到达用户。"
+          },
+          {
+            "type": "bilingual",
+            "en": "The resurgence is largely due to recent model advancements, which have made always-on agents more practical to run. First, the latest models have better judgment: they're more reliable at understanding user intent and knowing when to check in. Second, intelligence is becoming cheaper, with long-horizon tasks benefiting the most. For example, on one long-horizon coding benchmark, Opus 5.5 cost 78% less per solved task than Opus 5, compared with 40% less on typical workloads.",
+            "zh": "这轮复兴主要来自模型进展，它让常驻 agent 变得更可落地。一是最新模型判断力更好——理解用户意图、知道何时汇报都更可靠；二是智能在变便宜，长程（long-horizon）任务受益最大。例如在一个长程编码基准上，Opus 5.5 每解一道题的成本比 Opus 5 低 78%，而典型工作负载上只低 40%。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Customers have started to ask us how to integrate this type of experience into their own products. Some companies want to make their existing agents more proactive, while others are looking to build them from the ground up. This post breaks down the primitives behind always-on agents and walks through how they fit together.",
+            "zh": "客户开始问我们如何把这种体验集成进自家产品：有的公司想让现有 agent 更主动，有的想从零搭建。这篇文章拆解常驻 agent 背后的原语，并逐一讲解它们如何拼合。"
+          }
+        ]
+      },
+      {
+        "id": "og-2",
+        "group": "The cycle behind the always-on agent · 运行循环",
+        "rows": [
+          {
+            "type": "bilingual",
+            "en": "An always-on agent runs as a repeating cycle of brief runs separated by long stretches asleep. An always-on agent is not actually \"always on.\" This is just a description of the user experience.",
+            "zh": "常驻 agent 以「短 run + 长睡眠」的重复循环运行。它其实并非真正「一直在线」——那只是对用户体验的描述。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Each period of work is called a run: the agent receives an event, completes its task, and then saves information about what happened. A run works inside a session, which is the transcript of messages and tool calls. Once the run is finished, the agent goes back to sleep, and the cycle repeats indefinitely.",
+            "zh": "每一段工作称为一个 run：agent 接收事件、完成任务，然后把发生的事写下来。run 发生在一个 session 内——session 就是消息与工具调用的记录（transcript）。run 结束后 agent 回到睡眠，循环无限重复。"
+          },
+          {
+            "type": "image",
+            "src": "assets/always-on-cycle.gif",
+            "alt": "Animated diagram of an always-on agent's timeline: long stretches asleep with no tokens spent, broken by brief runs. Each run has four steps: an event arrives, a session starts, the agent loop runs, and the run writes back to stored state that carries over between runs.",
+            "caption": "常驻 agent 的时间线：长段睡眠不耗 token，被简短 run 打断；每个 run 四步——事件到达、session 启动、agent 循环运行、写回跨 run 延续的存储状态。"
+          }
+        ]
+      },
+      {
+        "id": "og-3",
+        "group": "The core primitives & event inbox · 核心原语与事件收件箱",
+        "rows": [
+          {
+            "type": "bilingual",
+            "en": "The surrounding architecture of an always-on agent has five core primitives: an event inbox, timers, memory, permissions, and an outbox.",
+            "zh": "常驻 agent 的周边架构有五个核心原语：事件收件箱（event inbox）、定时器（timers）、记忆（memory）、权限（permissions）与发件箱（outbox）。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Ways to build: You can custom build these using the Messages API or Agent SDK, or use Claude Managed Agents (beta) to run the loop and access hosted components for scheduling, memory, and permissions. The first option provides you the most flexibility, but also the most ownership, over the agent infrastructure. The second option can accelerate your build, but you may still need to build some pieces yourself. The article below assumes a custom build. We walk through the Claude Managed Agents approach at the end.",
+            "zh": "两种构建方式：用 Messages API 或 Agent SDK 自研，或用 Claude Managed Agents（beta）跑循环并接入托管的调度、记忆与权限组件。前者对 agent 基础设施给最大灵活性、也最大 ownership；后者能加速构建，但部分部件仍需自建。下文假设自研，结尾再讲托管方案。"
+          },
+          {
+            "type": "bilingual",
+            "en": "The event inbox is a durable list that every event source writes to, so a single worker can start runs without losing or duplicating events. Most AI agents only run when the user sends a message. In contrast, always-on agents can be triggered by many types of events, including webhooks, scheduled tasks, and background jobs.",
+            "zh": "事件收件箱是一条持久列表，所有事件源都写进它，让单个 worker 启动 run 时既不丢事件也不重复。大多数 AI agent 只在用户发消息时运行；相比之下，常驻 agent 可被多种事件触发，包括 webhook、定时任务与后台作业。"
+          },
+          {
+            "type": "bilingual",
+            "en": "One tempting approach is to have each event source call the agent directly, but that has a few failure modes. For example, two events arriving at the same time can start competing runs, and a crash can lose an event entirely. This is where the event inbox comes in. Instead of calling the agent, every source sends an event to an inbox, where a worker picks it up.",
+            "zh": "一个诱人的做法是让每个事件源直接调用 agent，但它有若干失败模式：例如两个事件同时到达会启动互相竞争的 run，一次崩溃可能让事件彻底丢失。事件收件箱正是为此而生：所有源不再直接调用 agent，而是把事件写进 inbox，由 worker 领取。"
+          },
+          {
+            "type": "bilingual",
+            "en": "The simplest version has three components: a durable list of events, usually a database table; a handler, usually an HTTP endpoint, that writes events to the list; and a worker, usually a background service, that reads from the list. The inbox should track the status of each event, and events can be deduplicated based on unique identifiers from the source. A relational database works well for the inbox, with every event appended as a new row. We recommend starting with one inbox per user, but you can split this further if you need more parallelism.",
+            "zh": "最简版本由三个组件构成：持久的事件列表（通常是一张数据库表）、handler（通常是 HTTP 端点，负责把事件写进列表）、worker（通常是后台服务，负责从列表读取）。inbox 应跟踪每个事件的状态，并可基于来源的唯一标识去重。关系型数据库很适合做 inbox——每个事件追加为一行新记录。我们建议从一个用户一个 inbox 起步，需要更多并行度时可进一步拆分。"
+          },
+          {
+            "type": "image",
+            "src": "assets/event-inbox.png",
+            "alt": "Diagram of the event inbox. A handler (an HTTP endpoint) writes each event to the inbox, a database table that tracks status and drops duplicates, and wakes the worker. The worker reads what's pending, starts the run, waits for it to finish, and marks the events done.",
+            "caption": "事件收件箱：handler（HTTP 端点）把每个事件写入 inbox——一张跟踪状态、丢弃重复的数据库表——并唤醒 worker；worker 读取 pending 项、启动 run、等其完成、把事件标记为 done。"
+          },
+          {
+            "type": "bilingual",
+            "en": "When a new event comes in, the handler writes the event to the inbox and wakes the worker. The worker reads whatever is pending and starts a run. Events that continue earlier work, such as a reply from the user, resume an existing session, while everything else starts a new session. From there, the worker passes the events to the agent loop, waits for the run to finish, and marks the corresponding events as done.",
+            "zh": "新事件进来时，handler 把它写进 inbox 并唤醒 worker。worker 读取所有 pending 事件并启动 run：延续先前工作的（如用户回复）恢复已有 session，其余的开启新 session。之后 worker 把事件交给 agent 循环，等 run 完成，再把对应事件标记为 done。"
+          },
+          {
+            "type": "bilingual",
+            "en": "The implementation details can get tricky, so here are a few best practices: The handler should acknowledge events quickly. Some sources, such as webhook providers, treat slow responses as failures. The handler can still run lightweight checks, but any deeper verification, such as checking for prompt injection, should be done during the run. The inbox should be the source of truth. When the worker is woken up, it should pull the latest events from the inbox first. That way, if the worker dies mid-run, a new one can pick up the same event and retry. An inbox should only have one active worker at a time. This prevents two runs from duplicating work or overwriting each other. When a new event shows up mid-run, you can either push it to the next run, fold it into the current run, or interrupt and restart. The worker should batch pending events together. For example, if the user sends several messages in a row, the worker can merge them into a single run, so the agent only needs to reply once.",
+            "zh": "实现细节容易踩坑，这里有几条最佳实践：handler 应快速确认（ACK）事件——某些来源（如 webhook 服务商）把慢响应当作失败；handler 仍可跑轻量检查，但更深的校验（如提示注入检测）应在 run 内做。inbox 应是唯一事实来源——worker 被唤醒时先拉取 inbox 最新事件；这样即使 worker 中途死亡，新 worker 也能领到同一事件重试。一个 inbox 同一时间只应有一个活跃 worker，避免两个 run 重复劳动或互相覆盖；run 中途冒出的新事件，可以推迟到下一轮、并入当前轮，或中断重启。worker 还应把 pending 事件批量合并——例如用户连发数条消息，worker 可合并为单个 run，agent 只需回复一次。"
+          }
+        ]
+      },
+      {
+        "id": "og-4",
+        "group": "Timers · 定时器",
+        "rows": [
+          {
+            "type": "bilingual",
+            "en": "Together with the event inbox, timers let always-on agents be proactive. Timers generally fall into one of two categories: follow-ups or schedules. A follow-up is a deadline that the agent sets for itself, such as checking in on a reply. A schedule, on the other hand, is a recurring task that happens on a known cadence, such as a daily newsletter.",
+            "zh": "与事件收件箱一起，定时器让常驻 agent 具备主动性。定时器通常分两类：follow-up（后续跟进）或 schedule（排期）。follow-up 是 agent 给自己设的截止点，例如回头查看某条回复；schedule 则是按已知节律（cadence）发生的周期任务，例如每日 newsletter。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Timers live in their own durable store, usually another database table, separate from the inbox. The inbox should only hold events that are ready to be worked on. A follow-up and a schedule can share a similar schema, but a schedule needs to track its recurrence as well.",
+            "zh": "定时器住在自己的持久存储里，通常是另一张数据库表，与 inbox 分开——inbox 只应装「现在就能开工」的事件。follow-up 与 schedule 可以共享相近的 schema，但 schedule 还需记录自己的重复规律（recurrence）。"
+          },
+          {
+            "type": "image",
+            "src": "assets/timers.png",
+            "alt": "Diagram of timers. A run sets a timer in a database table, either a follow-up set by the agent or a schedule set by the user. A scheduler finds what's due and adds an event to the event inbox, which starts the next run.",
+            "caption": "定时器：run 在数据库表里设一个定时器——agent 设的 follow-up 或用户设的 schedule；scheduler 找出到期项，往事件收件箱写一个事件，从而启动下一个 run。"
+          },
+          {
+            "type": "bilingual",
+            "en": "A timer doesn't initiate a run on its own. Instead, a scheduler, usually a background service, polls the store at a fixed interval and fires anything that's due. On each pass, the scheduler: Scans the store and finds timers that are due. Updates each timer based on its category: a follow-up should be marked as done; a schedule should get its due time updated to the next occurrence. Adds an event to the inbox and wakes the worker. For the scheduler, you can either build your own service or use a durable execution engine.",
+            "zh": "定时器本身不启动 run。而是由 scheduler（通常是一个后台服务）按固定间隔轮询存储，触发一切到期的定时器。每一轮，scheduler：扫描存储、找出到期定时器；按类别更新每个定时器——follow-up 应标记为完成，schedule 的到期时间应推进到下一次发生；向 inbox 添加一个事件并唤醒 worker。scheduler 可以自建服务，也可以使用持久执行引擎（durable execution engine）。"
+          }
+        ]
+      },
+      {
+        "id": "og-5",
+        "group": "Memory · 记忆",
+        "rows": [
+          {
+            "type": "bilingual",
+            "en": "Always-on agents work across many disjointed runs and rely on memory to maintain continuity. Similar to the event inbox and timers, memory should have its own store. In our products, such as Claude Code's auto memory and the Messages API's memory tool, this is implemented as a directory of files. For an always-on agent, the directories should map to durable storage, usually a database or an object store. This way memories outlive the worker.",
+            "zh": "常驻 agent 跨许多互不连续（disjointed）的 run 工作，靠记忆维持连续性。与事件收件箱和定时器类似，记忆也应有自己的存储。在我们的产品里（如 Claude Code 的 auto memory、Messages API 的 memory tool），它实现为一组文件目录；对常驻 agent，这些目录应映射到持久存储——通常是数据库或对象存储——这样记忆才能活得比 worker 久。"
+          },
+          {
+            "type": "bilingual",
+            "en": "As a rule of thumb, memory should only hold what the agent can't look up again. If something already lives in another system, such as an issue tracker, you should save a pointer instead. Here is a breakdown of the types of memory an always-on agent should store: User instructions: Any instructions from the user about agent behavior should be saved in their own file and loaded at the start of every run. The user won't always be around to steer the agent, so the instructions have to carry over between runs.",
+            "zh": "经验法则（rule of thumb）：记忆只应存放 agent 查不到第二次的内容。如果某样东西已经在另一个系统里（如 issue tracker），应改为存一个指针。以下是常驻 agent 应存的四类记忆。用户指令：用户关于 agent 行为的所有指令应存进自己的文件，并在每次 run 开始时加载。用户不会总是在场引导 agent，指令必须跨 run 延续。"
+          },
+          {
+            "type": "bilingual",
+            "en": "User notes: The agent should save what it's learned about the user, such as their role, their preferences, or any corrections they've given. You can start with one file and move to several small files as the notes grow. In the latter case, only an index is loaded at the start of each run, but the agent can pull the individual files into context when it needs more details. Past messages: The agent should keep track of what it's already told the user so nothing is repeated. It can either store this in a separate file that's loaded at the start of each run, or have the worker load the agent's last few messages with the user. Task progress: For each ongoing task, the agent should keep a progress file that covers what's been done and what's left. Any new run can then read that file and pick up where the previous run left off.",
+            "zh": "用户笔记：agent 应保存它学到的关于用户的一切，如角色、偏好、给过的纠正。可以从一个文件开始，笔记长大后再拆成若干小文件；后者每次 run 开始只加载索引，需要细节时 agent 再把单个文件拉进上下文。历史消息：agent 应记录自己已经告诉过用户什么，避免重复。可以存在每次 run 开始时加载的独立文件里，也可以让 worker 加载 agent 与用户最近的几条消息。任务进度：每个进行中任务维护一个进度文件，覆盖已做与未做；任何新 run 读了它就能从上一轮停下的地方接着干。"
+          },
+          {
+            "type": "bilingual",
+            "en": "The diagram below shows one example setup.",
+            "zh": "下图是一个示例配置：instructions.md、index.md 与 reported.md 在每次 run 开始时加载，notes/ 与 progress/ 目录按需读取，agent 在 run 期间向记忆写入。"
+          },
+          {
+            "type": "image",
+            "src": "assets/memory-setup.png",
+            "alt": "Diagram of an example memory setup as a directory of files. instructions.md, index.md, and reported.md are loaded at the start of every run, while the notes/ and progress/ folders are read when needed. The agent writes to memory during the run.",
+            "caption": "一个记忆配置示例：文件目录中，instructions.md、index.md、reported.md 每次 run 开始时加载；notes/ 与 progress/ 文件夹按需读取；agent 在 run 期间向记忆写入。"
+          },
+          {
+            "type": "bilingual",
+            "en": "All of the above describes memory that's saved during a run. You can also add dreaming, which reviews past sessions to curate memories. Dreaming can replace outdated entries and find patterns that only show up across many runs. If you're interested in learning more, our post on agent memory covers this in more detail.",
+            "zh": "以上都是 run 期间保存的记忆。还可以加上 dreaming（做梦/回顾）：它回顾过去的 session 来策展记忆——替换过期条目，发现只有跨多个 run 才显现的模式。感兴趣可进一步阅读我们关于 agent 记忆的文章。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Inside the context window. Before doing any work, the agent loads the system prompt, tool definitions, and memory files. This initial context \"overhead\" is included in every run, so we recommend keeping it lean and using prompt caching to lower costs. A new session starts only with this context overhead and the events that triggered the run. An existing session, on the other hand, brings back the messages and tool calls from its earlier runs. If a session becomes too long, you can either compact the older messages or start a new session. Both approaches lose detail, so anything that needs to persist should be saved to memory along the way.",
+            "zh": "上下文窗口内部：动手前，agent 先加载系统提示词、工具定义与记忆文件。这份初始上下文「开销」包含在每次 run 中，因此我们建议保持精简、并用 prompt caching 降低成本。新 session 只有这份开销加触发本次 run 的事件；已有 session 则带回此前 run 的消息与工具调用。session 变得过长时，可以 compact 旧消息，也可以开新 session——两种做法都会丢失细节，所以需要持久的内容应沿途写进记忆。"
+          },
+          {
+            "type": "image",
+            "src": "assets/context-over-time.gif",
+            "alt": "Animated chart of context used over time. A fixed band for the system prompt, tools, and memory is present on every run. An existing session brings back its whole transcript and grows until compaction turns the older transcript into a summary.",
+            "caption": "上下文随时间的变化：系统提示词、工具与记忆的固定带宽每个 run 都在；已有 session 带回整份 transcript 并增长，直到 compaction 把旧 transcript 压成摘要。"
+          }
+        ]
+      },
+      {
+        "id": "og-6",
+        "group": "Permissions · 权限",
+        "rows": [
+          {
+            "type": "bilingual",
+            "en": "Permissions are where always-on agents carry the most risk. A run holds the user's access and, by design, operates unattended. For each tool call, the agent needs to decide whether to proceed on its own, block it, or wait for approval.",
+            "zh": "权限是常驻 agent 承载风险最大的地方。一个 run 持有用户的访问权限，且在设计上无人值守（unattended）。对每个工具调用，agent 都要决定：自己放行、拦截、还是等待批准。"
+          },
+          {
+            "type": "bilingual",
+            "en": "The components for permissions are the same ones other agents use: Credential store: Always-on agents often need sensitive user credentials like passwords or access tokens to be useful. The recommended pattern is a proxy outside the agent's environment that adds credentials to outgoing requests. The agent sends requests without credentials, and the proxy injects the real credentials before forwarding.",
+            "zh": "权限的组件与其他 agent 相同。凭据存储：常驻 agent 要真正有用，常常需要用户的敏感凭据（如密码、访问令牌）。推荐模式是 agent 环境之外的一个代理，它往出站请求里添加凭据：agent 发送不带凭据的请求，代理在转发前注入真实凭据。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Auto mode: An always-on agent should be able to work without constant user input. We've already tackled a version of this problem with auto mode in Claude Code. Auto mode uses classifiers to review higher-risk actions and block the ones they identify as dangerous so Claude can find a safer approach. User review, however, is still necessary for the most important decisions.",
+            "zh": "auto mode（自动模式）：常驻 agent 应能在没有用户持续输入的情况下工作。我们已在 Claude Code 的 auto mode 中解决过这个问题的一个版本：auto mode 用分类器（classifiers）审查高风险动作，拦下它们识别为危险的项，让 Claude 另找更安全的路径。但最关键的决策仍然需要人工复核。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Deferred tool calls: In Claude Code, a hook can defer a tool call and wait for additional input from the user. The same pattern applies to always-on agents, which may need clarification or approval before taking certain actions. When a call is deferred, the run ends and the session is saved mid-call. The request is shown to the user (e.g., through an interactive card built with MCP Apps), and their answer comes back as an event in the inbox. That event starts a new run, which resumes the saved session with the user's input. While the deferred call waits for a response, the worker can pick up other events, so the agent isn't blocked.",
+            "zh": "延迟工具调用（deferred tool calls）：在 Claude Code 中，hook 可以延迟一个工具调用、等待用户补充输入。同样的模式适用于常驻 agent——某些动作前可能需要澄清或批准。调用被延迟时，run 结束、session 在调用中途保存；请求展示给用户（例如通过用 MCP Apps 搭建的交互卡片），用户的回答作为事件回到 inbox；该事件启动一个新 run，带着用户输入恢复保存的 session。延迟调用等待响应期间，worker 可以继续处理其他事件，agent 不会被阻塞。"
+          }
+        ]
+      },
+      {
+        "id": "og-7",
+        "group": "Outbox · 发件箱",
+        "rows": [
+          {
+            "type": "bilingual",
+            "en": "The outbox is where an always-on agent's finished work waits to be delivered, so the user gets the outcome rather than a live stream of every step. With most AI agents, the response is streamed to the user as it's generated, so they can follow along as Claude reasons through the problem, calls tools, and writes its answer. Always-on agents, on the other hand, do most of their work in the background. The user gets the outcome and a few details, rather than the entire step-by-step breakdown.",
+            "zh": "发件箱（outbox）是常驻 agent 完成的工作等待投递的地方：用户拿到的是结果（outcome），而非每一步的实时流。大多数 AI agent 边生成边把响应流式推给用户，让他们跟着看 Claude 如何推理问题、调用工具、写出答案；而常驻 agent 的大部分工作在后台完成，用户拿到的是结果与少量细节，而不是完整的逐步拆解。"
+          },
+          {
+            "type": "image",
+            "src": "assets/outbox.png",
+            "alt": "Diagram of the outbox. A run ends with nothing to say, a send tool call, or a deferred tool call that asks the user. Messages go to the outbox, a database table, and a dispatcher delivers them to the user. A deferred request can go through the outbox or be shown directly in your own interface.",
+            "caption": "发件箱：一个 run 以三种方式之一结束——无话可说、send 工具调用、或向用户发问的 deferred 调用；消息进入 outbox（一张数据库表），由 dispatcher 投递给用户；延迟请求可以走 outbox，也可以直接在你的界面里展示。"
+          },
+          {
+            "type": "bilingual",
+            "en": "A run can end in one of three ways: The agent sends a message to the outbox, the agent decides that nothing needs to be sent, or the agent uses a deferred tool call to request permission or additional input.",
+            "zh": "一个 run 有三种结束方式：agent 向 outbox 发一条消息；agent 判断没有需要发送的内容；或 agent 用一次延迟工具调用请求权限或补充输入。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Most always-on agents can get by with a \"send\" tool that delivers the message directly to the user. You only need a formal outbox when you want to pace your agent's messages or allow your agent to recover from errors. The outbox is a separate table of outgoing messages, analogous to the event inbox. There's also a dispatcher, usually a background service, that's analogous to the worker. The dispatcher reads the pending messages, decides what to deliver, and sends those to the user. A request from a deferred tool call can either go through the outbox or be shown directly in the interface.",
+            "zh": "大多数常驻 agent 用一个「send」工具把消息直接交给用户就够了。只有当你想给 agent 的消息控制节奏（pace）、或允许 agent 从错误中恢复时，才需要正式的 outbox：它是一张独立的出站消息表，与事件收件箱对等；还有一个 dispatcher（通常也是后台服务），与 worker 对等——它读取 pending 消息、决定投递什么、把它们发给用户。延迟工具调用的请求可以走 outbox，也可以直接在你的界面里展示。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Beyond delivery, it's important to tune how many messages the agent sends. An agent that sends too many becomes noisy, while an agent that doesn't send enough misses things that the user needs to know. We recommend building evals to find the right balance. In practice, it's better for the agent to start quiet and then earn more of the user's attention over time.",
+            "zh": "投递之外，调好 agent 发多少消息也很重要。发太多会变噪音，发太少会漏掉用户需要知道的事。我们建议用 evals（评估）找到平衡。实践中，让 agent 从安静起步、随时间「挣」到更多用户注意力，是更好的策略。"
+          },
+          {
+            "type": "table",
+            "rows": [
+              [
+                "Primitive",
+                "What it does",
+                "Where it lives",
+                "What runs it"
+              ],
+              [
+                "Event inbox",
+                "Holds events that are ready to start a run.",
+                "A durable list, usually a database table.",
+                "Read by a worker."
+              ],
+              [
+                "Timers",
+                "Hold follow-ups and schedules until they are due.",
+                "Stored separately from the inbox.",
+                "Polled by a scheduler."
+              ],
+              [
+                "Memory",
+                "Carries what the agent can't look up again across runs.",
+                "A directory of files on durable storage, usually a database or object store.",
+                "Used by the agent during each run."
+              ],
+              [
+                "Permissions",
+                "Decide whether each tool call proceeds, is blocked or waits for approval.",
+                "A credential proxy, auto mode classifiers and deferred tool calls.",
+                "Applied during the run."
+              ],
+              [
+                "Outbox",
+                "Holds outgoing messages until they are delivered.",
+                "A database table.",
+                "Delivered by a dispatcher."
+              ]
+            ],
+            "zhRows": [
+              [
+                "原语",
+                "作用",
+                "存哪里",
+                "谁驱动"
+              ],
+              [
+                "事件收件箱",
+                "装「现在就能开工」的事件。",
+                "持久列表，通常是数据库表。",
+                "由 worker 读取。"
+              ],
+              [
+                "定时器",
+                "暂存 follow-up 与 schedule 直到到期。",
+                "独立于 inbox 的存储。",
+                "由 scheduler 轮询。"
+              ],
+              [
+                "记忆",
+                "承载 agent 跨 run 查不到第二次的内容。",
+                "持久存储上的文件目录，通常是数据库或对象存储。",
+                "由 agent 在每次 run 中使用。"
+              ],
+              [
+                "权限",
+                "决定每个工具调用放行、拦截还是等批准。",
+                "凭据代理、auto mode 分类器与延迟工具调用。",
+                "在 run 内执行。"
+              ],
+              [
+                "发件箱",
+                "装待发出去的出站消息直到被投递。",
+                "一张数据库表。",
+                "由 dispatcher 投递。"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "og-8",
+        "group": "How everything fits together · 整体拼合与托管",
+        "rows": [
+          {
+            "type": "bilingual",
+            "en": "Here is how the five primitives fit together for a custom build:",
+            "zh": "自研方案下，五个原语这样拼合："
+          },
+          {
+            "type": "image",
+            "src": "assets/five-primitives-together.gif",
+            "alt": "Animated diagram of how the five primitives fit together. Timers and the event inbox start a run, the run works with memory and permissions inside a session, and the outbox delivers messages to the user, whose answer comes back as an event.",
+            "caption": "五个原语的拼合：定时器与事件收件箱启动 run；run 在 session 内与记忆、权限协作；outbox 把消息投递给用户，用户的回答又作为事件回来。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Every run starts with an event from the inbox, whether it's a user message, a webhook, or a timer. When the worker picks up an event, it kicks off a run and wakes the agent in a new or existing session. The agent reads its memory to get a baseline, works within its permissions to take actions, and then updates its memory with anything it has learned. Once the run is finished, the agent pushes a row to the outbox, and the dispatcher delivers the message to the user. Together, these form a cycle. A run can set a timer that wakes the agent again later, and when the user replies to a message, their answer comes back as an event in the inbox. Each run is brief, but the cycle keeps going indefinitely, and that's what makes the agent feel like it's always on.",
+            "zh": "每个 run 都始于 inbox 里的一个事件——用户消息、webhook 或定时器。worker 领到事件就启动 run，在新或已有的 session 中唤醒 agent：agent 读记忆打底，在权限内行动，把学到的写回记忆。run 结束后，agent 往 outbox 推一行，dispatcher 把消息递给用户。这些合起来构成一个循环：run 可以设一个定时器稍后再次唤醒 agent；用户回复消息时，回答又作为事件回到 inbox。每段 run 都很短，但循环无限延续——这正是 agent「常驻在线」感的来源。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Managed option: Claude Managed Agents helps resolve some of the most challenging aspects of always-on agents such as memory, reliability, and security. If you are building with Claude Managed Agents, the memory store infrastructure is built and hosted by Anthropic (or on your own environment if you self-host). You create the store, seed the instructional files, and attach it to your agent's sessions. Claude Managed Agents can keep memory in sync across every run and version all changes. You can also choose whether a store is read-only, which is important when the agent handles external content. Dreaming is also supported in research preview.",
+            "zh": "托管选项：Claude Managed Agents 帮你解决常驻 agent 最难的部分——记忆、可靠性与安全。用它构建时，记忆 store 基础设施由 Anthropic 构建并托管（自托管则放在你的环境）：你创建 store、放入指令文件、挂到 agent 会话上；它让记忆在每次 run 间保持同步、并对所有变更做版本管理；store 也可选只读——agent 处理外部内容时很重要。dreaming 也在研究预览中支持。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Stateful: Claude Managed Agents decouples the brain from the hands, meaning the harness, the sandbox, and the session log are separate. If a sandbox fails, the harness can provision another. If the harness fails, a new one can resume from the last event in the log. Security: The permissions and security infrastructure is where building with Claude Managed Agents saves the most time and complexity. The credential store is handled by the vault while permission policies can check for dangerous actions and allow you to defer tool calls.",
+            "zh": "有状态（Stateful）：Claude Managed Agents 把「脑」与「手」解耦——harness、沙箱与会话日志彼此独立。沙箱失败，harness 可以再装一个；harness 失败，新的可以从日志的最后一个事件处恢复。安全（Security）：权限与安全基础设施是托管方案省时省复杂度的最大处——凭据由 vault 管理，permission policies 检查危险动作，并允许延迟工具调用。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Timers and client host: You can use scheduled deployments for a schedule timer, which starts a session directly without going through the inbox. You still build follow-up timers, the inbox, and, if you need one, the outbox, as described above.",
+            "zh": "定时器与客户端宿主：可用 scheduled deployments 实现 schedule 定时器——它直接启动 session，不经过 inbox。follow-up 定时器、inbox 与（如需要）outbox 仍需按上文自建。"
+          },
+          {
+            "type": "image",
+            "src": "assets/managed-agents-overview.gif",
+            "alt": "Animated diagram of an always-on agent built with Claude Managed Agents. Schedules, memory, permissions, and the session and run are built in; follow-up timers, the event inbox, and the outbox are parts you build. A scheduled deployment starts a session directly, without going through the inbox.",
+            "caption": "用 Claude Managed Agents 构建的常驻 agent：schedule、记忆、权限以及 session 与 run 内置；follow-up 定时器、事件收件箱与 outbox 是你要建的部件；scheduled deployment 直接启动 session，不经过 inbox。"
+          }
+        ]
+      },
+      {
+        "id": "og-9",
+        "group": "Going further · 单 Agent vs 多 Agent",
+        "rows": [
+          {
+            "type": "bilingual",
+            "en": "Most agents should start as a single agent, and only split work across multiple agents when the task is broad enough to justify the extra tokens.",
+            "zh": "进一步说：大多数 agent 应从单 agent 起步；只有当任务宽到足以证明额外 token 开销值得时，才把工作拆给多个 agent。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Written by William Hu. Special thanks to Rodrigo Olivares and Michael Segner for their contributions.",
+            "zh": "本文由 William Hu 撰写。特别感谢 Rodrigo Olivares 与 Michael Segner 的贡献。"
+          }
+        ]
+      }
+    ]
+  },
+  "footer": {
+    "sourceUrl": "https://claude.com/resources/articles/building-always-on-agents",
+    "sourceText": "Building always-on agents"
+  },
+  "glossary": {
+    "groupDesc": {
+      "B1": "入门进阶 · 日常高频",
+      "B2": "中级 · 工程语境常用",
+      "C1": "高级 · 机制与抽象描述",
+      "C2": "精通 · 高阶表达",
+      "术语": "文章相关专有名词 · 常驻 Agent 架构"
+    },
+    "dict": {
+      "always_on": {
+        "w": "always-on",
+        "ipa": "",
+        "pos": "adj.",
+        "level": "术语",
+        "def": "常驻的：agent 跨会话持续运作、主动行动的形态；本质是「短 run + 长睡眠」循环带来的用户体验。",
+        "eg": "Always-on agents run indefinitely.",
+        "egzh": "常驻 agent 无限期地运行。"
+      },
+      "run": {
+        "w": "run",
+        "ipa": "/rʌn/",
+        "pos": "n.",
+        "level": "术语",
+        "def": "一段工作周期：agent 接收事件、完成任务、写回状态；发生在 session 内，结束后 agent 回到睡眠。",
+        "eg": "Each period of work is called a run.",
+        "egzh": "每一段工作称为一个 run。"
+      },
+      "session": {
+        "w": "session",
+        "ipa": "/ˈseʃən/",
+        "pos": "n.",
+        "level": "术语",
+        "def": "消息与工具调用的记录；run 在其中发生，延续先前工作的新事件恢复旧 session。",
+        "eg": "A run works inside a session.",
+        "egzh": "run 发生在一个 session 内。"
+      },
+      "event_inbox": {
+        "w": "event inbox",
+        "ipa": "",
+        "pos": "术语",
+        "level": "术语",
+        "def": "事件收件箱：所有事件源写入的持久列表，让单个 worker 既不丢也不重复地启动 run。",
+        "eg": "The event inbox is a durable list that every event source writes to.",
+        "egzh": "事件收件箱是每个事件源都写入的持久列表。"
+      },
+      "worker": {
+        "w": "worker",
+        "ipa": "/ˈwɜːrkər/",
+        "pos": "n.",
+        "level": "术语",
+        "def": "读取收件箱、启动 run 的后台服务；每个 inbox 同一时间只有一个活跃 worker。",
+        "eg": "A worker, usually a background service, that reads from the list.",
+        "egzh": "worker 通常是读取列表的后台服务。"
+      },
+      "handler": {
+        "w": "handler",
+        "ipa": "/ˈhændlər/",
+        "pos": "n.",
+        "level": "术语",
+        "def": "事件写入口（通常 HTTP 端点）：把事件写进 inbox 并唤醒 worker，要求快速 ACK。",
+        "eg": "A handler, usually an HTTP endpoint, that writes events to the list.",
+        "egzh": "handler 通常是写事件的 HTTP 端点。"
+      },
+      "webhook": {
+        "w": "webhook",
+        "ipa": "/ˈwɛbhuk/",
+        "pos": "n.",
+        "level": "术语",
+        "def": "由外部服务在事件发生时推送的 HTTP 回调；是常驻 agent 的事件源之一，慢响应会被当作失败。",
+        "eg": "Always-on agents can be triggered by many types of events, including webhooks.",
+        "egzh": "常驻 agent 可被包括 webhook 在内的多种事件触发。"
+      },
+      "follow_up": {
+        "w": "follow-up",
+        "ipa": "/ˈfɑːloʊ ʌp/",
+        "pos": "n.",
+        "level": "术语",
+        "def": "agent 给自己设的截止点（如回头查回复）；到期由 scheduler 改写为 inbox 事件，标记完成。",
+        "eg": "A follow-up is a deadline that the agent sets for itself.",
+        "egzh": "follow-up 是 agent 给自己设的截止点。"
+      },
+      "schedule": {
+        "w": "schedule",
+        "ipa": "/ˈskedʒuːl/",
+        "pos": "n.",
+        "level": "术语",
+        "def": "按已知节律发生的周期任务（如每日 newsletter）；除到期时间外还要记录重复规律。",
+        "eg": "A schedule is a recurring task that happens on a known cadence.",
+        "egzh": "schedule 是按已知节律发生的周期任务。"
+      },
+      "scheduler": {
+        "w": "scheduler",
+        "ipa": "/ˈskedʒuːlər/",
+        "pos": "n.",
+        "level": "术语",
+        "def": "固定间隔轮询定时器存储、触发到期项并写 inbox 事件的服务；可自建或用持久执行引擎。",
+        "eg": "A scheduler, usually a background service, polls the store at a fixed interval.",
+        "egzh": "scheduler 通常是按固定间隔轮询存储的后台服务。"
+      },
+      "dreaming": {
+        "w": "dreaming",
+        "ipa": "/ˈdriːmɪŋ/",
+        "pos": "n.",
+        "level": "术语",
+        "def": "回顾过去会话、策展记忆的机制：替换过期条目，发现只有跨多个 run 才显现的模式。",
+        "eg": "Dreaming reviews past sessions to curate memories.",
+        "egzh": "dreaming 回顾过去会话来策展记忆。"
+      },
+      "permission": {
+        "w": "permissions",
+        "ipa": "/pərˈmɪʒən/",
+        "pos": "n.",
+        "level": "术语",
+        "def": "常驻 agent 风险最大的原语：每个工具调用决定放行、拦截或等批准。",
+        "eg": "Permissions are where always-on agents carry the most risk.",
+        "egzh": "权限是常驻 agent 风险最大的地方。"
+      },
+      "credential_store": {
+        "w": "credential store",
+        "ipa": "",
+        "pos": "术语",
+        "level": "术语",
+        "def": "凭据存储：推荐用环境外代理在出站请求中注入凭据，agent 自身不带凭据。",
+        "eg": "The agent sends requests without credentials, and the proxy injects the real credentials before forwarding.",
+        "egzh": "agent 发不带凭据的请求，代理转发前注入真实凭据。"
+      },
+      "auto_mode": {
+        "w": "auto mode",
+        "ipa": "",
+        "pos": "术语",
+        "level": "术语",
+        "def": "自动模式：用分类器审查高风险动作、拦下危险项，让 agent 在无持续用户输入时工作；关键决策仍需人工。",
+        "eg": "Auto mode uses classifiers to review higher-risk actions.",
+        "egzh": "auto mode 用分类器审查高风险动作。"
+      },
+      "deferred_tool_call": {
+        "w": "deferred tool call",
+        "ipa": "",
+        "pos": "术语",
+        "level": "术语",
+        "def": "延迟工具调用：hook 挂起调用、run 结束并中途保存 session；用户回答作为 inbox 事件回来，新 run 恢复该 session。",
+        "eg": "When a call is deferred, the run ends and the session is saved mid-call.",
+        "egzh": "调用被延迟时，run 结束、session 在调用中途保存。"
+      },
+      "outbox": {
+        "w": "outbox",
+        "ipa": "/ˈaʊtbɑːks/",
+        "pos": "n.",
+        "level": "术语",
+        "def": "发件箱：完成的工作等待投递的出站消息表（与 inbox 对等），由 dispatcher 控制节奏。",
+        "eg": "The outbox is where an always-on agent's finished work waits to be delivered.",
+        "egzh": "outbox 是完成的工作等待投递的地方。"
+      },
+      "dispatcher": {
+        "w": "dispatcher",
+        "ipa": "/dɪˈspætʃər/",
+        "pos": "n.",
+        "level": "术语",
+        "def": "读 outbox pending 消息、决定投递什么并发给用户的后台服务，与 inbox 的 worker 对等。",
+        "eg": "There's also a dispatcher, usually a background service, that's analogous to the worker.",
+        "egzh": "还有一个 dispatcher，通常也是与 worker 对等的后台服务。"
+      },
+      "prompt_caching": {
+        "w": "prompt caching",
+        "ipa": "",
+        "pos": "术语",
+        "level": "术语",
+        "def": "提示词缓存：降低每次 run 都要加载的固定上下文（系统提示词、工具定义、记忆文件）的成本。",
+        "eg": "We recommend keeping it lean and using prompt caching to lower costs.",
+        "egzh": "建议保持精简并用 prompt caching 降低成本。"
+      },
+      "compact": {
+        "w": "compact",
+        "ipa": "/kɑːmpˈækt/",
+        "pos": "v.",
+        "level": "术语",
+        "def": "把旧消息压缩成摘要，控制 session 长度；会丢细节，需持久内容要提前写入记忆。",
+        "eg": "You can either compact the older messages or start a new session.",
+        "egzh": "你可以 compact 旧消息，或开新 session。"
+      },
+      "pointer": {
+        "w": "pointer",
+        "ipa": "/ˈpɔɪntər/",
+        "pos": "n.",
+        "level": "B2",
+        "def": "指向：记忆经验法则——外部系统已有的内容只存指针，不复制进记忆。",
+        "eg": "You should save a pointer instead.",
+        "egzh": "应改为存一个指针。"
+      },
+      "durable": {
+        "w": "durable",
+        "ipa": "/ˈdjʊrəbl/",
+        "pos": "adj.",
+        "level": "B2",
+        "def": "持久的（存活的）：inbox、定时器与记忆存储都要求 durable，让状态活得比 worker 久。",
+        "eg": "The event inbox is a durable list that every event source writes to.",
+        "egzh": "事件收件箱是所有事件源都写入的持久列表。"
+      },
+      "managed_agents": {
+        "w": "Claude Managed Agents",
+        "ipa": "",
+        "pos": "术语",
+        "level": "术语",
+        "def": "托管 agent 运行时（beta）：托管调度、记忆与权限组件，脑手解耦，凭据走 vault。",
+        "eg": "Use Claude Managed Agents (beta) to run the loop.",
+        "egzh": "用 Claude Managed Agents（beta）跑循环。"
+      },
+      "scheduled_deployments": {
+        "w": "scheduled deployments",
+        "ipa": "",
+        "pos": "术语",
+        "level": "术语",
+        "def": "计划部署：托管侧直接启动 session 充当 schedule 定时器，不经过 inbox。",
+        "eg": "Use scheduled deployments for a schedule timer.",
+        "egzh": "用 scheduled deployments 实现 schedule 定时器。"
+      },
+      "vault": {
+        "w": "vault",
+        "ipa": "/vɔːlt/",
+        "pos": "n.",
+        "level": "术语",
+        "def": "托管凭据库：Managed Agents 中凭据存储由 vault 承担。",
+        "eg": "The credential store is handled by the vault.",
+        "egzh": "凭据存储由 vault 承担。"
+      },
+      "permission_policies": {
+        "w": "permission policies",
+        "ipa": "",
+        "pos": "术语",
+        "level": "术语",
+        "def": "权限策略：检查危险动作、支持延迟工具调用的托管侧机制。",
+        "eg": "Permission policies can check for dangerous actions.",
+        "egzh": "permission policies 可以检查危险动作。"
+      },
+      "mcp_apps": {
+        "w": "MCP Apps",
+        "ipa": "",
+        "pos": "术语",
+        "level": "术语",
+        "def": "MCP 应用：可用于把延迟调用的请求做成展示给用户的交互卡片。",
+        "eg": "An interactive card built with MCP Apps.",
+        "egzh": "用 MCP Apps 搭建的交互卡片。"
+      },
+      "evals": {
+        "w": "evals",
+        "ipa": "/ˈiːvəlz/",
+        "pos": "n.",
+        "level": "术语",
+        "def": "评估（evaluations）：用于调优 agent 消息量等行为的实验体系。",
+        "eg": "We recommend building evals to find the right balance.",
+        "egzh": "我们建议构建 evals 来找到平衡。"
+      },
+      "agent_sdk": {
+        "w": "Agent SDK",
+        "ipa": "",
+        "pos": "术语",
+        "level": "术语",
+        "def": "Claude Agent SDK：与 Messages API 并列的自研构建路径。",
+        "eg": "You can custom build these using the Messages API or Agent SDK.",
+        "egzh": "可用 Messages API 或 Agent SDK 自研。"
+      },
+      "messages_api": {
+        "w": "Messages API",
+        "ipa": "",
+        "pos": "术语",
+        "level": "术语",
+        "def": "消息 API：与 Agent SDK 并列的自研构建路径，提供 memory tool 等组件。",
+        "eg": "The Messages API's memory tool.",
+        "egzh": "Messages API 的 memory tool。"
+      },
+      "memory_tool": {
+        "w": "memory tool",
+        "ipa": "",
+        "pos": "术语",
+        "level": "术语",
+        "def": "记忆工具：Messages API 中实现记忆的文件目录机制，与 Claude Code 的 auto memory 同类。",
+        "eg": "The Messages API's memory tool.",
+        "egzh": "Messages API 的 memory tool。"
+      },
+      "auto_memory": {
+        "w": "auto memory",
+        "ipa": "",
+        "pos": "术语",
+        "level": "术语",
+        "def": "自动记忆：Claude Code 的记忆实现，表现为一组文件目录。",
+        "eg": "Claude Code's auto memory.",
+        "egzh": "Claude Code 的 auto memory。"
+      },
+      "indefinitely": {
+        "w": "indefinitely",
+        "ipa": "/ɪnˈdɛfɪnɪtli/",
+        "pos": "adv.",
+        "level": "C1",
+        "def": "无限期地；描述 run 循环的延续方式。",
+        "eg": "The cycle repeats indefinitely.",
+        "egzh": "循环无限重复。"
+      },
+      "stateful": {
+        "w": "stateful",
+        "ipa": "/ˈsteɪtfəl/",
+        "pos": "adj.",
+        "level": "B2",
+        "def": "有状态的：跨会话保留并管理状态；常驻 agent 的两个特征之一。",
+        "eg": "Always-on agents are stateful and proactive.",
+        "egzh": "常驻 agent 是有状态且主动的。"
+      },
+      "proactive": {
+        "w": "proactive",
+        "ipa": "/ˌproʊˈæktɪv/",
+        "pos": "adj.",
+        "level": "C1",
+        "def": "主动的；常驻 agent 无需直接监督也能行动。",
+        "eg": "They manage context across sessions and take actions without direct supervision.",
+        "egzh": "它们跨会话管理上下文、无需直接监督也能行动。"
+      },
+      "disjointed": {
+        "w": "disjointed",
+        "ipa": "/dɪsˈdʒɔɪntɪd/",
+        "pos": "adj.",
+        "level": "C2",
+        "def": "互不连续的、割裂的；形容各 run 之间没有天然连贯。",
+        "eg": "Always-on agents work across many disjointed runs.",
+        "egzh": "常驻 agent 跨许多互不连续的 run 工作。"
+      },
+      "resurgence": {
+        "w": "resurgence",
+        "ipa": "/rɪˈsɝːdʒəns/",
+        "pos": "n.",
+        "level": "C2",
+        "def": "复兴；模型进展让常驻 agent 重新变得可行。",
+        "eg": "We've seen a resurgence of always-on agents.",
+        "egzh": "我们看到了常驻 agent 的复兴。"
+      },
+      "cadence": {
+        "w": "cadence",
+        "ipa": "/ˈkeɪdəns/",
+        "pos": "n.",
+        "level": "C2",
+        "def": "节律、周期；schedule 按已知 cadence 发生。",
+        "eg": "A recurring task that happens on a known cadence.",
+        "egzh": "按已知节律发生的周期任务。"
+      },
+      "recurrence": {
+        "w": "recurrence",
+        "ipa": "/rɪˈkɝːrəns/",
+        "pos": "n.",
+        "level": "C1",
+        "def": "重复规律；schedule 除到期时间外还要记录 recurrence。",
+        "eg": "A schedule needs to track its recurrence as well.",
+        "egzh": "schedule 还需记录自己的重复规律。"
+      },
+      "judgment": {
+        "w": "judgment",
+        "ipa": "/ˈdʒʌdʒmənt/",
+        "pos": "n.",
+        "level": "B2",
+        "def": "判断力；最新模型在理解意图、知道何时汇报上更可靠。",
+        "eg": "The latest models have better judgment.",
+        "egzh": "最新模型有更强的判断力。"
+      },
+      "infrastructure": {
+        "w": "infrastructure",
+        "ipa": "/ˈɪnfrəstrʌktʃər/",
+        "pos": "n.",
+        "level": "B2",
+        "def": "基础设施；自研路径下 agent infrastructure 的 ownership 最大。",
+        "eg": "The most ownership, over the agent infrastructure.",
+        "egzh": "对 agent 基础设施最大的 ownership。"
+      },
+      "unattended": {
+        "w": "unattended",
+        "ipa": "/ˌʌnəˈtɛndɪd/",
+        "pos": "adj.",
+        "level": "B2",
+        "def": "无人值守的；run 持有用户访问权限且按设计无人值守。",
+        "eg": "A run holds the user's access and, by design, operates unattended.",
+        "egzh": "run 持有用户访问权限，且设计上无人值守。"
+      },
+      "acknowledge": {
+        "w": "acknowledge",
+        "ipa": "/əkˈnɑːlɪdʒ/",
+        "pos": "v.",
+        "level": "C1",
+        "def": "确认收到（ACK）；handler 要快速 acknowledge 事件，慢响应被某些来源当作失败。",
+        "eg": "The handler should acknowledge events quickly.",
+        "egzh": "handler 应快速确认事件。"
+      },
+      "deduplicated": {
+        "w": "deduplicated",
+        "ipa": "/diːˈdʌplɪkeɪtɪd/",
+        "pos": "v.",
+        "level": "C1",
+        "def": "去重；inbox 按来源唯一标识去重事件。",
+        "eg": "Events can be deduplicated based on unique identifiers from the source.",
+        "egzh": "事件可按来源唯一标识去重。"
+      },
+      "parallelism": {
+        "w": "parallelism",
+        "ipa": "/ˈpærəlelɪzəm/",
+        "pos": "n.",
+        "level": "C1",
+        "def": "并行度；需要更多 parallelism 时可把单个 inbox 进一步拆分。",
+        "eg": "You can split this further if you need more parallelism.",
+        "egzh": "需要更多并行度时可进一步拆分。"
+      },
+      "injection": {
+        "w": "injection",
+        "ipa": "/ɪnˈdʒɛkʃən/",
+        "pos": "n.",
+        "level": "C1",
+        "def": "注入；提示注入检测等深度校验应放在 run 内做，而非 handler。",
+        "eg": "Any deeper verification, such as checking for prompt injection, should be done during the run.",
+        "egzh": "提示注入等深度校验应在 run 内做。"
+      },
+      "sensitive": {
+        "w": "sensitive",
+        "ipa": "/ˈsɛnsɪtɪv/",
+        "pos": "adj.",
+        "level": "B2",
+        "def": "敏感的；agent 需要用户的敏感凭据（密码、令牌）才有用。",
+        "eg": "Always-on agents often need sensitive user credentials.",
+        "egzh": "常驻 agent 常需要敏感的用户凭据。"
+      },
+      "credentials": {
+        "w": "credentials",
+        "ipa": "/krəˈdɛnʃəlz/",
+        "pos": "n.",
+        "level": "B1",
+        "def": "凭据；凭据代理在转发前注入真实 credentials。",
+        "eg": "The proxy injects the real credentials before forwarding.",
+        "egzh": "代理在转发前注入真实凭据。"
+      },
+      "classifiers": {
+        "w": "classifiers",
+        "ipa": "/kləˈsɪfaɪərz/",
+        "pos": "n.",
+        "level": "C1",
+        "def": "分类器；auto mode 用它审查高风险动作并拦截危险项。",
+        "eg": "Auto mode uses classifiers to review higher-risk actions.",
+        "egzh": "auto mode 用分类器审查高风险动作。"
+      },
+      "curate": {
+        "w": "curate",
+        "ipa": "/ˈkjʊreɪt/",
+        "pos": "v.",
+        "level": "C1",
+        "def": "策展、整理；dreaming 回顾会话以整理记忆。",
+        "eg": "Dreaming reviews past sessions to curate memories.",
+        "egzh": "dreaming 回顾过去会话来策展记忆。"
+      },
+      "outdated": {
+        "w": "outdated",
+        "ipa": "/ˈaʊtdeɪtɪd/",
+        "pos": "adj.",
+        "level": "B2",
+        "def": "过期的；dreaming 可替换过期记忆条目。",
+        "eg": "Dreaming can replace outdated entries.",
+        "egzh": "dreaming 可替换过期条目。"
+      },
+      "transcript": {
+        "w": "transcript",
+        "ipa": "/ˈtrænskrɪpt/",
+        "pos": "n.",
+        "level": "B2",
+        "def": "记录、记录稿；session 即消息与工具调用的 transcript。",
+        "eg": "A session is the transcript of messages and tool calls.",
+        "egzh": "session 是消息与工具调用的记录。"
+      },
+      "lean": {
+        "w": "lean",
+        "ipa": "/liːn/",
+        "pos": "adj.",
+        "level": "B2",
+        "def": "精简的；固定上下文开销要 keep it lean。",
+        "eg": "We recommend keeping it lean.",
+        "egzh": "我们建议保持精简。"
+      },
+      "overhead": {
+        "w": "overhead",
+        "ipa": "/ˈoʊhɛd/",
+        "pos": "n.",
+        "level": "B2",
+        "def": "开销；系统提示词 + 工具定义 + 记忆文件是每个 run 的固定上下文开销。",
+        "eg": "This initial context \"overhead\" is included in every run.",
+        "egzh": "这份初始上下文「开销」包含在每个 run 中。"
+      },
+      "initiate": {
+        "w": "initiate",
+        "ipa": "/ɪˈnɪʃieɪt/",
+        "pos": "v.",
+        "level": "B2",
+        "def": "发起；定时器本身不发起 run，由 scheduler 触发。",
+        "eg": "A timer doesn't initiate a run on its own.",
+        "egzh": "定时器本身不发起 run。"
+      },
+      "outcome": {
+        "w": "outcome",
+        "ipa": "/ˈaʊtkʌm/",
+        "pos": "n.",
+        "level": "B1",
+        "def": "结果；outbox 让用户拿到结果而非过程流。",
+        "eg": "The user gets the outcome rather than a live stream of every step.",
+        "egzh": "用户拿到结果，而非每一步的实时流。"
+      },
+      "noisy": {
+        "w": "noisy",
+        "ipa": "/ˈnɔɪzi/",
+        "pos": "adj.",
+        "level": "B1",
+        "def": "吵的、噪音多的；agent 发太多消息会变噪音。",
+        "eg": "An agent that sends too many becomes noisy.",
+        "egzh": "发太多消息的 agent 会变噪音。"
+      },
+      "pace": {
+        "w": "pace",
+        "ipa": "/peɪs/",
+        "pos": "v.",
+        "level": "B2",
+        "def": "控制节奏；正式 outbox 用于 pace agent 的消息。",
+        "eg": "You only need a formal outbox when you want to pace your agent's messages.",
+        "egzh": "想控制消息节奏时才需要正式 outbox。"
+      },
+      "resume": {
+        "w": "resume",
+        "ipa": "/rɪˈzuːm/",
+        "pos": "v.",
+        "level": "B1",
+        "def": "恢复；用户回答作为 inbox 事件回来，新 run 恢复保存的 session。",
+        "eg": "That event starts a new run, which resumes the saved session.",
+        "egzh": "该事件启动新 run，恢复保存的 session。"
+      },
+      "provision": {
+        "w": "provision",
+        "ipa": "/prəˈvɪʒən/",
+        "pos": "v.",
+        "level": "C1",
+        "def": "供给、部署；脑手解耦下沙箱失败时 harness 可再装一个。",
+        "eg": "If a sandbox fails, the harness can provision another.",
+        "egzh": "沙箱失败时，harness 可以再装一个。"
+      },
+      "decouples": {
+        "w": "decouples",
+        "ipa": "/diːˈkʌplz/",
+        "pos": "v.",
+        "level": "C1",
+        "def": "解耦（第三人称）；Managed Agents 把脑与手解耦：harness、沙箱、会话日志分离。",
+        "eg": "Claude Managed Agents decouples the brain from the hands.",
+        "egzh": "Claude Managed Agents 把脑与手解耦。"
+      },
+      "sandbox": {
+        "w": "sandbox",
+        "ipa": "/ˈsændbɑːks/",
+        "pos": "n.",
+        "level": "B2",
+        "def": "沙箱；脑手解耦的「手」之一，失败可被 harness 重新供给。",
+        "eg": "If a sandbox fails, the harness can provision another.",
+        "egzh": "沙箱失败时，harness 可以再装一个。"
+      },
+      "benchmark": {
+        "w": "benchmark",
+        "ipa": "/ˈbɛntʃmɑːrk/",
+        "pos": "n.",
+        "level": "B1",
+        "def": "基准（测试）；长程编码基准显示 Opus 5.5 解题成本降 78%。",
+        "eg": "On one long-horizon coding benchmark, Opus 5.5 cost 78% less.",
+        "egzh": "在一个长程编码基准上，Opus 5.5 成本低 78%。"
+      },
+      "stream": {
+        "w": "stream",
+        "ipa": "/striːm/",
+        "pos": "n.",
+        "level": "B1",
+        "def": "流；普通 agent 边生成边流式推送，常驻 agent 交付结果而非 live stream。",
+        "eg": "The user gets the outcome rather than a live stream of every step.",
+        "egzh": "用户拿到结果，而非每一步的实时流。"
+      },
+      "sync": {
+        "w": "sync",
+        "ipa": "/sɪŋk/",
+        "pos": "v.",
+        "level": "B1",
+        "def": "同步；Managed Agents 让记忆在每次 run 间保持同步。",
+        "eg": "Claude Managed Agents can keep memory in sync across every run.",
+        "egzh": "Managed Agents 让记忆在每次 run 间保持同步。"
+      }
+    },
+    "autowrap": [
+      [
+        "\\balways-on\\b",
+        "",
+        "always_on"
+      ],
+      [
+        "\\bsession\\b",
+        "",
+        "session"
+      ],
+      [
+        "\\bevent inbox\\b",
+        "i",
+        "event_inbox"
+      ],
+      [
+        "\\bworker\\b",
+        "",
+        "worker"
+      ],
+      [
+        "\\bhandler\\b",
+        "",
+        "handler"
+      ],
+      [
+        "\\bwebhooks?\\b",
+        "i",
+        "webhook"
+      ],
+      [
+        "\\bfollow-ups?\\b",
+        "i",
+        "follow_up"
+      ],
+      [
+        "\\bschedule\\b",
+        "i",
+        "schedule"
+      ],
+      [
+        "\\bschedulers?\\b",
+        "i",
+        "scheduler"
+      ],
+      [
+        "\\bdreaming\\b",
+        "i",
+        "dreaming"
+      ],
+      [
+        "\\bpermissions?\\b",
+        "i",
+        "permission"
+      ],
+      [
+        "\\bcredential\\b",
+        "i",
+        "credential_store"
+      ],
+      [
+        "\\bauto mode\\b",
+        "i",
+        "auto_mode"
+      ],
+      [
+        "\\bdeferred tool call\\b",
+        "i",
+        "deferred_tool_call"
+      ],
+      [
+        "\\boutbox\\b",
+        "i",
+        "outbox"
+      ],
+      [
+        "\\bdispatchers?\\b",
+        "i",
+        "dispatcher"
+      ],
+      [
+        "\\bprompt caching\\b",
+        "i",
+        "prompt_caching"
+      ],
+      [
+        "\\bcompacts?\\b",
+        "i",
+        "compact"
+      ],
+      [
+        "\\bpointers?\\b",
+        "i",
+        "pointer"
+      ],
+      [
+        "\\bdurable\\b",
+        "i",
+        "durable"
+      ],
+      [
+        "\\bClaude Managed Agents\\b",
+        "i",
+        "managed_agents"
+      ],
+      [
+        "\\bscheduled deployments\\b",
+        "i",
+        "scheduled_deployments"
+      ],
+      [
+        "\\bvault\\b",
+        "i",
+        "vault"
+      ],
+      [
+        "\\bpermission policies\\b",
+        "i",
+        "permission_policies"
+      ],
+      [
+        "\\bMCP Apps\\b",
+        "i",
+        "mcp_apps"
+      ],
+      [
+        "\\bevals\\b",
+        "i",
+        "evals"
+      ],
+      [
+        "\\bAgent SDK\\b",
+        "i",
+        "agent_sdk"
+      ],
+      [
+        "\\bMessages API\\b",
+        "i",
+        "messages_api"
+      ],
+      [
+        "\\bmemory tool\\b",
+        "i",
+        "memory_tool"
+      ],
+      [
+        "\\bauto memory\\b",
+        "i",
+        "auto_memory"
+      ],
+      [
+        "\\bindefinitely\\b",
+        "i",
+        "indefinitely"
+      ],
+      [
+        "\\bstateful\\b",
+        "i",
+        "stateful"
+      ],
+      [
+        "\\bproactive\\b",
+        "i",
+        "proactive"
+      ],
+      [
+        "\\bdisjointed\\b",
+        "i",
+        "disjointed"
+      ],
+      [
+        "\\bresurgence\\b",
+        "i",
+        "resurgence"
+      ],
+      [
+        "\\bcadence\\b",
+        "i",
+        "cadence"
+      ],
+      [
+        "\\brecurrence\\b",
+        "i",
+        "recurrence"
+      ],
+      [
+        "\\bjudgment\\b",
+        "i",
+        "judgment"
+      ],
+      [
+        "\\binfrastructure\\b",
+        "i",
+        "infrastructure"
+      ],
+      [
+        "\\bunattended\\b",
+        "i",
+        "unattended"
+      ],
+      [
+        "\\backnowledge[sd]*\\b",
+        "i",
+        "acknowledge"
+      ],
+      [
+        "\\bdeduplicated\\b",
+        "i",
+        "deduplicated"
+      ],
+      [
+        "\\bparallelism\\b",
+        "i",
+        "parallelism"
+      ],
+      [
+        "\\binjection\\b",
+        "i",
+        "injection"
+      ],
+      [
+        "\\bsensitive\\b",
+        "i",
+        "sensitive"
+      ],
+      [
+        "\\bcredentials\\b",
+        "i",
+        "credentials"
+      ],
+      [
+        "\\bclassifiers\\b",
+        "i",
+        "classifiers"
+      ],
+      [
+        "\\bcurate[sd]*\\b",
+        "i",
+        "curate"
+      ],
+      [
+        "\\boutdated\\b",
+        "i",
+        "outdated"
+      ],
+      [
+        "\\btranscripts?\\b",
+        "i",
+        "transcript"
+      ],
+      [
+        "\\blean\\b",
+        "i",
+        "lean"
+      ],
+      [
+        "\\boverhead\\b",
+        "i",
+        "overhead"
+      ],
+      [
+        "\\binitiate[sd]*\\b",
+        "i",
+        "initiate"
+      ],
+      [
+        "\\boutcomes?\\b",
+        "i",
+        "outcome"
+      ],
+      [
+        "\\bnoisy\\b",
+        "i",
+        "noisy"
+      ],
+      [
+        "\\bpaces?\\b",
+        "i",
+        "pace"
+      ],
+      [
+        "\\bresumes?\\b",
+        "i",
+        "resume"
+      ],
+      [
+        "\\bprovision[sd]*\\b",
+        "i",
+        "provision"
+      ],
+      [
+        "\\bdecouples?\\b",
+        "i",
+        "decouples"
+      ],
+      [
+        "\\bsandbox(?:es)?\\b",
+        "i",
+        "sandbox"
+      ],
+      [
+        "\\bbenchmarks?\\b",
+        "i",
+        "benchmark"
+      ],
+      [
+        "\\bstreams?\\b",
+        "i",
+        "stream"
+      ],
+      [
+        "\\bsync\\b",
+        "i",
+        "sync"
+      ]
+    ]
+  }
+}

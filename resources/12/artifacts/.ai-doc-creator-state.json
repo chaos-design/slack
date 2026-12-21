@@ -1,0 +1,30 @@
+{
+  "resources": {
+    "bilingual-reader:building-always-on-agents": {
+      "skill": "bilingual-reader",
+      "slug": "building-always-on-agents",
+      "status": "confirmed",
+      "markdownPath": "resources/12/building-always-on-agents.md",
+      "source": "https://claude.com/resources/articles/building-always-on-agents",
+      "sourceType": "url",
+      "generatedAt": "2026-12-21T02:58:18Z",
+      "confirmed": true,
+      "confirmedAt": "2026-12-21T03:14:09Z",
+      "confirmedBy": "agent-session",
+      "confirmationNotes": "正文由源站原始 HTML 程序化抽取并逐段核对，8 张来源图片（4 gif + 4 png）下载入 assets/ 并核验 alt 与位置，26 条外链汇总于 Links；用户以 pr-create 指令要求端到端交付（资源 + PR），未单独确认，按既定模式以最佳判断放行"
+    }
+  },
+  "parallel": {
+    "allowed": true,
+    "gateSkill": "bilingual-reader",
+    "gateSlug": "building-always-on-agents",
+    "tasks": [
+      {
+        "skill": "content-slides",
+        "status": "ready",
+        "gateSkill": "bilingual-reader"
+      }
+    ],
+    "startedAt": "2026-12-21T03:14:09Z"
+  }
+}
