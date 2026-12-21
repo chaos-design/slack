@@ -1217,7 +1217,7 @@ function thesisSlide({ data, keyPoints, rule, sourceTitle, sourceUrl }) {
     <div class="text-panel bounded-copy">
       <p class="eyebrow reveal">${escapeHtml(rule.eyebrow)}</p>
       <h2 class="reveal">${escapeHtml(rule.thesis)}</h2>
-      <p class="lead reveal">${escapeHtml(data.summary?.lead ?? data.hero?.zh ?? rule.subtitle)}</p>
+      <p class="lead reveal">${richText(data.summary?.lead ?? data.hero?.zh ?? rule.subtitle)}</p>
     </div>
     <div class="bounded-panel evidence-panel reveal">
       <span class="panel-label">核心结构</span>
@@ -1268,7 +1268,7 @@ function summarySlide({ rule, summaryCards }) {
     <p class="eyebrow reveal">内容摘要</p>
     <h2 class="reveal">${escapeHtml(rule.thesis)}</h2>
     <div class="card-grid module-grid items-${cards.length}" data-count="${cards.length}">${cards
-      .map((card, index) => numberedCard(card.title, card.body, index + 1))
+      .map((card, index) => richCard(card.title, card.body, index + 1))
       .join("")}</div>
   </div>
 </section>`;
@@ -2195,7 +2195,7 @@ function visualSlide({ asset, index, title }) {
     <div class="text-panel bounded-copy">
       <p class="eyebrow reveal">结构图解 · ${String(index).padStart(2, "0")}</p>
       <h2 class="reveal">${escapeHtml(title)}</h2>
-      <p class="lead reveal">${escapeHtml(explanation)}</p>
+      <p class="lead reveal">${richText(explanation)}</p>
         ${/[\u3400-\u9fff]/.test(asset.heading || "") ? `<p class="source-note reveal">${escapeHtml(asset.heading)}</p>` : ""}
     </div>
   </div>
@@ -2208,7 +2208,7 @@ function closingSlide({ rule, sourceTitle, sourceUrl, studyMeta }) {
     <div class="text-panel bounded-copy">
       <p class="eyebrow reveal">结论</p>
       <h2 class="reveal">${escapeHtml(rule.closingTitle ?? rule.thesis)}</h2>
-      <p class="lead reveal">${escapeHtml(rule.closingLead ?? studyMeta.description)}</p>
+      <p class="lead reveal">${richText(rule.closingLead ?? studyMeta.description)}</p>
     </div>
     <div class="bounded-panel evidence-panel reveal">
       <span class="panel-label">原文</span>
@@ -2221,6 +2221,11 @@ function closingSlide({ rule, sourceTitle, sourceUrl, studyMeta }) {
 
 function numberedCard(title, body, index) {
   return `<article class="info-card reveal"><span class="card-index">${String(index).padStart(2, "0")}</span><h3>${escapeHtml(title)}</h3><p>${escapeHtml(body)}</p></article>`;
+}
+
+/** 卡片正文含 <b> 强调时用：保留 <b>/<strong>，其余转义。 */
+function richCard(title, body, index) {
+  return `<article class="info-card reveal"><span class="card-index">${String(index).padStart(2, "0")}</span><h3>${escapeHtml(title)}</h3><p>${richText(body)}</p></article>`;
 }
 
 function visualNarrativeTitle(section, asset) {
@@ -2339,6 +2344,11 @@ body { font-family: var(--font-body); }
 }
 .agenda-grid.items-5 .info-card { height: 100%; align-self: stretch; }
 .audit-grid { max-width: 1320px; }
+.info-card p b,
+.info-card p strong,
+.path-node p b,
+.path-node p strong,
+.source-row p b { color: var(--text-primary); font-weight: 700; }
 .info-card,
 .path-node,
 .term,
@@ -2671,12 +2681,19 @@ function escapeHtml(value) {
     .replaceAll("'", "&#x27;");
 }
 
+/** 安全富文本：先全量转义，再只还原 <b>/<strong> 强调标签，其余标签保持转义。 */
+function richText(value) {
+  return escapeHtml(value)
+    .replace(/&lt;(b|strong)&gt;/gi, "<$1>")
+    .replace(/&lt;\/(b|strong)&gt;/gi, "</$1>");
+}
+
 function escapeAttribute(value) {
   return escapeHtml(value).replaceAll("`", "&#x60;");
 }
 
 function formatSlideText(value) {
-  return escapeHtml(value)
+  return richText(value)
     .replace(/\n-\s*/g, "<br>• ")
     .replace(/\n/g, "<br>");
 }

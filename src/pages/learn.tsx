@@ -2,7 +2,6 @@ import { ArrowLeft, PanelLeftClose, PanelLeftOpen, Presentation, Search, X } fro
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, useNavigate, useParams } from "react-router-dom";
 
-import { InkLoading } from "../components/ink-loading";
 import {
   getResourceById,
   getResources,
@@ -400,8 +399,10 @@ export function LearnPage() {
                   role="status"
                   aria-label="正在加载精读文档"
                 >
-                  {/* 水墨山水加载动画 */}
-                  <InkLoading />
+                  <div
+                    className="h-10 w-10 animate-spin rounded-full border-[3px] border-border border-t-foreground/80"
+                    aria-hidden="true"
+                  />
                 </div>
               )}
             </div>

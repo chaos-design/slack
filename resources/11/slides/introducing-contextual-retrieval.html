@@ -231,7 +231,23 @@ body { font-family: var(--font-body); }
 .module-grid.items-9 { grid-template-columns: repeat(3, minmax(0,1fr)); }
 .agenda-grid.items-7 .info-card { min-height: 150px; padding: 20px; }
 .agenda-grid.items-7 .info-card p { font-size: 18px; }
+/* Multi-row agenda grids (the 3+2 split of a long reading path): let the
+   grid fill the slide's vertical space, split it into two equal rows, and
+   stretch every card to its cell so all cards on the page share one height
+   instead of the narrow top row towering over the wider bottom row. */
+.agenda-grid.items-5 {
+  flex: 1;
+  min-height: 0;
+  max-height: 660px;
+  grid-template-rows: 1fr 1fr;
+}
+.agenda-grid.items-5 .info-card { height: 100%; align-self: stretch; }
 .audit-grid { max-width: 1320px; }
+.info-card p b,
+.info-card p strong,
+.path-node p b,
+.path-node p strong,
+.source-row p b { color: var(--text-primary); font-weight: 700; }
 .info-card,
 .path-node,
 .term,
@@ -272,6 +288,7 @@ body { font-family: var(--font-body); }
 .theme-paper .slide { background-image: linear-gradient(90deg, rgba(17,17,17,.06) 1px, transparent 1px), linear-gradient(180deg, rgba(17,17,17,.06) 1px, transparent 1px), linear-gradient(135deg, var(--slide-bg), var(--bg-secondary)); background-size: 120px 120px, 120px 120px, auto; }
 .theme-notebook .slide::before { content: ""; position: absolute; right: 42px; top: 120px; width: 34px; height: 760px; background: linear-gradient(var(--accent) 0 20%, #f59e0b 20% 40%, var(--accent2) 40% 60%, #38bdf8 60% 80%, #a78bfa 80%); border-radius: 18px; }
 .theme-copper .slide { background: radial-gradient(circle at 20% 26%, rgba(245,158,11,.18), transparent 28%), linear-gradient(135deg, var(--slide-bg), var(--bg-secondary)); }
+.theme-terminal .slide { background-image: linear-gradient(rgba(57,211,83,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(57,211,83,.07) 1px, transparent 1px), radial-gradient(circle at 82% 14%, rgba(57,211,83,.14), transparent 30%), linear-gradient(135deg, var(--slide-bg), var(--bg-secondary)); background-size: 48px 48px, 48px 48px, auto, auto; }
 .image-lightbox { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: min(6vw, 96px); background: radial-gradient(circle at 50% 42%, rgba(255,255,255,.16), transparent 36%), linear-gradient(135deg, rgba(6,10,18,.72), rgba(18,24,38,.48)); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 220ms ease, visibility 220ms ease; }
 .image-lightbox.is-open { opacity: 1; visibility: visible; pointer-events: auto; }
 .image-lightbox[hidden] { display: none; }
@@ -319,11 +336,18 @@ body { font-family: var(--font-body); }
     <p class="source-credit reveal">原文：<a href="https://www.anthropic.com/research/contextual-retrieval" target="_blank" rel="noopener">《Introducing Contextual Retrieval》</a></p>
   </div>
 </section>
-<section class="slide" data-slide-kind="overview">
+<section class="slide" data-slide-kind="overview-1">
   <div class="slide-content">
-    <p class="eyebrow reveal">阅读路径 · 高密度 / 阅读优先</p>
+    <p class="eyebrow reveal">阅读路径 · 1/2 · 高密度 / 阅读优先</p>
     <h2 class="reveal">这份 deck 的阅读路径</h2>
-    <div class="agenda-grid module-grid items-9" data-count="9"><article class="info-card reveal"><span class="card-index">01</span><h3>知识增强背景</h3><p>场景化 AI 需要私有背景知识，传统 RAG 编码时丢上下文导致检索失败。</p></article><article class="info-card reveal"><span class="card-index">02</span><h3>长 prompt 边界</h3><p>知识库小于 200K token 可整段塞进 prompt，配 prompt caching 更快更省。</p></article><article class="info-card reveal"><span class="card-index">03</span><h3>RAG 基础</h3><p>切块 + 嵌入 + 向量库是主流；BM25 词法匹配补足嵌入的精确匹配短板。</p></article><article class="info-card reveal"><span class="card-index">04</span><h3>上下文困境</h3><p>嵌入强于语义却漏精确匹配，块一旦离了文档就丢失上下文。</p></article><article class="info-card reveal"><span class="card-index">05</span><h3>前置上下文</h3><p>每个块前置 LLM 生成的 50-100 token 文档级上下文，再嵌入并建 BM25 索引。</p></article><article class="info-card reveal"><span class="card-index">06</span><h3>批量生成</h3><p>用 Claude 批量生成上下文化块，参考文档只进缓存一次。</p></article><article class="info-card reveal"><span class="card-index">07</span><h3>成本控制</h3><p>prompt caching 让一次性成本压到 $1.02/百万文档 token，不随调用次数增长。</p></article><article class="info-card reveal"><span class="card-index">08</span><h3>四类验证</h3><p>4 类知识域验证：嵌入 -35%，叠加上下文 BM25 -49%（5.7%→2.9%）。</p></article><article class="info-card reveal"><span class="card-index">09</span><h3>Reranking</h3><p>top-150 初筛再 rerank 取 top-20，失败率降到 1.9%（-67%）。</p></article></div>
+    <div class="agenda-grid module-grid items-5" data-count="5"><article class="info-card reveal"><span class="card-index">01</span><h3>知识增强背景</h3><p>场景化 AI 需要私有背景知识，传统 RAG 编码时丢上下文导致检索失败。</p></article><article class="info-card reveal"><span class="card-index">02</span><h3>长 prompt 边界</h3><p>知识库小于 200K token 可整段塞进 prompt，配 prompt caching 更快更省。</p></article><article class="info-card reveal"><span class="card-index">03</span><h3>RAG 基础</h3><p>切块 + 嵌入 + 向量库是主流；BM25 词法匹配补足嵌入的精确匹配短板。</p></article><article class="info-card reveal"><span class="card-index">04</span><h3>上下文困境</h3><p>嵌入强于语义却漏精确匹配，块一旦离了文档就丢失上下文。</p></article><article class="info-card reveal"><span class="card-index">05</span><h3>前置上下文</h3><p>每个块前置 LLM 生成的 50-100 token 文档级上下文，再嵌入并建 BM25 索引。</p></article></div>
+  </div>
+</section>
+<section class="slide" data-slide-kind="overview-2">
+  <div class="slide-content">
+    <p class="eyebrow reveal">阅读路径 · 2/2 · 高密度 / 阅读优先</p>
+    <h2 class="reveal">这份 deck 的阅读路径 · 续</h2>
+    <div class="agenda-grid module-grid items-4" data-count="4"><article class="info-card reveal"><span class="card-index">06</span><h3>批量生成</h3><p>用 Claude 批量生成上下文化块，参考文档只进缓存一次。</p></article><article class="info-card reveal"><span class="card-index">07</span><h3>成本控制</h3><p>prompt caching 让一次性成本压到 $1.02/百万文档 token，不随调用次数增长。</p></article><article class="info-card reveal"><span class="card-index">08</span><h3>四类验证</h3><p>4 类知识域验证：嵌入 -35%，叠加上下文 BM25 -49%（5.7%→2.9%）。</p></article><article class="info-card reveal"><span class="card-index">09</span><h3>Reranking</h3><p>top-150 初筛再 rerank 取 top-20，失败率降到 1.9%（-67%）。</p></article></div>
   </div>
 </section>
 <section class="slide" data-slide-kind="thesis">
@@ -331,7 +355,7 @@ body { font-family: var(--font-body); }
     <div class="text-panel bounded-copy">
       <p class="eyebrow reveal">Anthropic Research · RAG</p>
       <h2 class="reveal">检索失败的根因是切块摧毁了文档级上下文；把上下文加回每个块前是成本最低的修复点。</h2>
-      <p class="lead reveal">传统 RAG 把文档切成小块时丢掉了定位信息，相关 chunk 经常检索不到。Anthropic 的 &lt;b&gt;Contextual Retrieval&lt;/b&gt; 先用 LLM 为每个 chunk 生成 50-100 token 的文档级上下文前缀，再同时用于嵌入（Contextual Embeddings）与 BM25 索引（Contextual BM25）。</p>
+      <p class="lead reveal">传统 RAG 把文档切成小块时丢掉了定位信息，相关 chunk 经常检索不到。Anthropic 的 <b>Contextual Retrieval</b> 先用 LLM 为每个 chunk 生成 50-100 token 的文档级上下文前缀，再同时用于嵌入（Contextual Embeddings）与 BM25 索引（Contextual BM25）。</p>
     </div>
     <div class="bounded-panel evidence-panel reveal">
       <span class="panel-label">核心结构</span>

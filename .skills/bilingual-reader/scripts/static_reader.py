@@ -314,6 +314,15 @@ def escape(value: object) -> str:
     return html.escape(str(value), quote=True)
 
 
+def rich_text(value: object) -> str:
+    """Escape text, then restore authored ``<b>``/``<strong>`` emphasis only.
+
+    The remaining markup stays escaped, so the field is still safe to embed.
+    """
+
+    return re.sub(r"&lt;(/?)(?:b|strong)&gt;", lambda m: f"<{m.group(1)}b>", escape(value), flags=re.IGNORECASE)
+
+
 def translate_curated(text: str) -> str:
     """Return a curated Chinese translation or fail before emitting fake data."""
 
@@ -694,14 +703,14 @@ def render_content_summary(data: dict[str, object]) -> str:
           <article class="summary-card">
             <span>{index:02d}</span>
             <h4>{escape(card["title"])}</h4>
-            <p>{escape(card["body"])}</p>
+            <p>{rich_text(card["body"])}</p>
           </article>"""
         for index, card in enumerate(cards, 1)
     )
     return f"""
       <section class="summary-view block content-summary" id="full-content-summary" data-toc="全文内容总结">
         <h3 class="sec-title"><span class="num">SUM</span>全文内容总结</h3>
-        <p class="summary-lead">{escape(lead)}</p>
+        <p class="summary-lead">{rich_text(lead)}</p>
         <div class="summary-card-grid">{card_html}</div>
       </section>"""
 
@@ -754,7 +763,7 @@ def render_conclusion_output(data: dict[str, object]) -> str:
     )
     evidence_html = "".join(
         f"""
-          <blockquote>{escape(row["zh"])}</blockquote>"""
+          <blockquote>{rich_text(row["zh"])}</blockquote>"""
         for row in final_rows
     )
     evidence_card = (
@@ -809,7 +818,7 @@ def render_evidence_row(row: dict[str, str], index: int) -> str:
     return f"""
       <div class="evidence">
         <div class="ev-part src"><span class="ev-no">{index:02d}</span>{escape(row["en"])}</div>
-        <div class="ev-part tr">{escape(row["zh"])}</div>
+        <div class="ev-part tr">{rich_text(row["zh"])}</div>
       </div>"""
 
 
@@ -821,7 +830,7 @@ def render_route_row(row: dict[str, str], index: int) -> str:
         <div class="stop-card">
           <div class="stop-no">STOP {index:02d}</div>
           <div class="stop-en">{escape(row["en"])}</div>
-          <div class="stop-zh">{escape(row["zh"])}</div>
+          <div class="stop-zh">{rich_text(row["zh"])}</div>
         </div>
       </div>"""
 
@@ -832,7 +841,7 @@ def render_atlas_row(row: dict[str, str], index: int) -> str:
     return f"""
       <div class="row" data-atlas-index="{index:02d}">
         <div class="cell en">{escape(row["en"])}</div>
-        <div class="cell zh">{escape(row["zh"])}</div>
+        <div class="cell zh">{rich_text(row["zh"])}</div>
       </div>"""
 
 
@@ -843,7 +852,7 @@ def render_study_row(row: dict[str, str], index: int) -> str:
       <div class="study-row">
         <div class="no">{index:02d}</div>
         <div class="en">{escape(row["en"])}</div>
-        <div class="zh">{escape(row["zh"])}</div>
+        <div class="zh">{rich_text(row["zh"])}</div>
       </div>"""
 
 
@@ -880,7 +889,7 @@ def render_core_section(section: dict[str, object], index: int, section_id: str)
     principle_rows = [row for row in (rows[1:] or rows[:1]) if str(row.get("zh", "")).strip()]
     principles = "".join(
         f"""
-          <li>{escape(row["zh"])}</li>"""
+          <li>{rich_text(row["zh"])}</li>"""
         for row in principle_rows
     )
     principles_block = (

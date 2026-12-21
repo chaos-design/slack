@@ -231,7 +231,23 @@ body { font-family: var(--font-body); }
 .module-grid.items-9 { grid-template-columns: repeat(3, minmax(0,1fr)); }
 .agenda-grid.items-7 .info-card { min-height: 150px; padding: 20px; }
 .agenda-grid.items-7 .info-card p { font-size: 18px; }
+/* Multi-row agenda grids (the 3+2 split of a long reading path): let the
+   grid fill the slide's vertical space, split it into two equal rows, and
+   stretch every card to its cell so all cards on the page share one height
+   instead of the narrow top row towering over the wider bottom row. */
+.agenda-grid.items-5 {
+  flex: 1;
+  min-height: 0;
+  max-height: 660px;
+  grid-template-rows: 1fr 1fr;
+}
+.agenda-grid.items-5 .info-card { height: 100%; align-self: stretch; }
 .audit-grid { max-width: 1320px; }
+.info-card p b,
+.info-card p strong,
+.path-node p b,
+.path-node p strong,
+.source-row p b { color: var(--text-primary); font-weight: 700; }
 .info-card,
 .path-node,
 .term,
@@ -272,6 +288,7 @@ body { font-family: var(--font-body); }
 .theme-paper .slide { background-image: linear-gradient(90deg, rgba(17,17,17,.06) 1px, transparent 1px), linear-gradient(180deg, rgba(17,17,17,.06) 1px, transparent 1px), linear-gradient(135deg, var(--slide-bg), var(--bg-secondary)); background-size: 120px 120px, 120px 120px, auto; }
 .theme-notebook .slide::before { content: ""; position: absolute; right: 42px; top: 120px; width: 34px; height: 760px; background: linear-gradient(var(--accent) 0 20%, #f59e0b 20% 40%, var(--accent2) 40% 60%, #38bdf8 60% 80%, #a78bfa 80%); border-radius: 18px; }
 .theme-copper .slide { background: radial-gradient(circle at 20% 26%, rgba(245,158,11,.18), transparent 28%), linear-gradient(135deg, var(--slide-bg), var(--bg-secondary)); }
+.theme-terminal .slide { background-image: linear-gradient(rgba(57,211,83,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(57,211,83,.07) 1px, transparent 1px), radial-gradient(circle at 82% 14%, rgba(57,211,83,.14), transparent 30%), linear-gradient(135deg, var(--slide-bg), var(--bg-secondary)); background-size: 48px 48px, 48px 48px, auto, auto; }
 .image-lightbox { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: min(6vw, 96px); background: radial-gradient(circle at 50% 42%, rgba(255,255,255,.16), transparent 36%), linear-gradient(135deg, rgba(6,10,18,.72), rgba(18,24,38,.48)); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 220ms ease, visibility 220ms ease; }
 .image-lightbox.is-open { opacity: 1; visibility: visible; pointer-events: auto; }
 .image-lightbox[hidden] { display: none; }
@@ -319,11 +336,18 @@ body { font-family: var(--font-body); }
     <p class="source-credit reveal">原文：<a href="https://www.anthropic.com/research/advanced-tool-use" target="_blank" rel="noopener">《Introducing advanced tool use for Claude》</a></p>
   </div>
 </section>
-<section class="slide" data-slide-kind="overview">
+<section class="slide" data-slide-kind="overview-1">
   <div class="slide-content">
-    <p class="eyebrow reveal">阅读路径 · 高密度 / 阅读优先</p>
+    <p class="eyebrow reveal">阅读路径 · 1/2 · 高密度 / 阅读优先</p>
     <h2 class="reveal">这份 deck 的阅读路径</h2>
-    <div class="agenda-grid module-grid items-7" data-count="7"><article class="info-card reveal"><span class="card-index">01</span><h3>为什么升级</h3><p>Agent 要跨数百工具协作，但工具定义与中间结果会吃光上下文，50K+ token 起步。</p></article><article class="info-card reveal"><span class="card-index">02</span><h3>工具搜索</h3><p>defer_loading 让工具可检索不可默认加载，一次只展开 3-5 个相关工具。</p></article><article class="info-card reveal"><span class="card-index">03</span><h3>程序化调用</h3><p>Claude 写代码在沙箱并发调工具，中间结果由代码消费，只最终结果进上下文。</p></article><article class="info-card reveal"><span class="card-index">04</span><h3>工具示例</h3><p>input_examples 传递格式约定与参数组合模式，弥补 JSON schema 的表达空白。</p></article><article class="info-card reveal"><span class="card-index">05</span><h3>三项叠加</h3><p>三项能力按「发现 / 执行 / 调用」分环节叠加，先治最大的瓶颈。</p></article><article class="info-card reveal"><span class="card-index">06</span><h3>落地清单</h3><p>清晰的工具命名与文档化返回格式提升命中，示例用真实数据。</p></article><article class="info-card reveal"><span class="card-index">07</span><h3>快速上手</h3><p>beta 头部 advanced-tool-use-2025-11-20，按需开启三项能力。</p></article></div>
+    <div class="agenda-grid module-grid items-5" data-count="5"><article class="info-card reveal"><span class="card-index">01</span><h3>为什么升级</h3><p>Agent 要跨数百工具协作，但工具定义与中间结果会吃光上下文，50K+ token 起步。</p></article><article class="info-card reveal"><span class="card-index">02</span><h3>工具搜索</h3><p>defer_loading 让工具可检索不可默认加载，一次只展开 3-5 个相关工具。</p></article><article class="info-card reveal"><span class="card-index">03</span><h3>程序化调用</h3><p>Claude 写代码在沙箱并发调工具，中间结果由代码消费，只最终结果进上下文。</p></article><article class="info-card reveal"><span class="card-index">04</span><h3>工具示例</h3><p>input_examples 传递格式约定与参数组合模式，弥补 JSON schema 的表达空白。</p></article><article class="info-card reveal"><span class="card-index">05</span><h3>三项叠加</h3><p>三项能力按「发现 / 执行 / 调用」分环节叠加，先治最大的瓶颈。</p></article></div>
+  </div>
+</section>
+<section class="slide" data-slide-kind="overview-2">
+  <div class="slide-content">
+    <p class="eyebrow reveal">阅读路径 · 2/2 · 高密度 / 阅读优先</p>
+    <h2 class="reveal">这份 deck 的阅读路径 · 续</h2>
+    <div class="agenda-grid module-grid items-2" data-count="2"><article class="info-card reveal"><span class="card-index">06</span><h3>落地清单</h3><p>清晰的工具命名与文档化返回格式提升命中，示例用真实数据。</p></article><article class="info-card reveal"><span class="card-index">07</span><h3>快速上手</h3><p>beta 头部 advanced-tool-use-2025-11-20，按需开启三项能力。</p></article></div>
   </div>
 </section>
 <section class="slide" data-slide-kind="thesis">
@@ -352,7 +376,7 @@ body { font-family: var(--font-body); }
   <div class="slide-content" data-layout-density="dense">
     <p class="eyebrow reveal">内容摘要</p>
     <h2 class="reveal">上下文预算决定工具使用方式：先省工具定义与中间结果这两笔 token 开销。</h2>
-    <div class="card-grid module-grid items-4" data-count="4"><article class="info-card reveal"><span class="card-index">01</span><h3>按需发现工具</h3><p>工具定义标记 &lt;b&gt;defer_loading: true&lt;/b&gt; 后不进入初始上下文，Claude 通过检索工具只展开当前任务需要的 3-5 个。上下文消耗从约 77K 降到约 8.7K，保留 95% 窗口。</p></article><article class="info-card reveal"><span class="card-index">02</span><h3>用代码编排执行</h3><p>Claude 生成 Python 在沙箱 Code Execution 中并发调用工具，中间结果不回到模型上下文。复杂研究任务平均 token 从 43,588 降到 27,297，减少 37%。</p></article><article class="info-card reveal"><span class="card-index">03</span><h3>用示例定约定</h3><p>schema 只能表达结构，表达不了「何时填可选参数、ID 用什么格式」。在定义里加 &lt;b&gt;input_examples&lt;/b&gt;，复杂参数处理准确率从 72% 提到 90%。</p></article><article class="info-card reveal"><span class="card-index">04</span><h3>按瓶颈选型</h3><p>工具定义吃太多上下文 → Tool Search Tool；中间结果污染 → Programmatic Tool Calling；参数误用与畸形调用 → Tool Use Examples。先解决最大瓶颈，再分层叠加。</p></article></div>
+    <div class="card-grid module-grid items-4" data-count="4"><article class="info-card reveal"><span class="card-index">01</span><h3>按需发现工具</h3><p>工具定义标记 <b>defer_loading: true</b> 后不进入初始上下文，Claude 通过检索工具只展开当前任务需要的 3-5 个。上下文消耗从约 77K 降到约 8.7K，保留 95% 窗口。</p></article><article class="info-card reveal"><span class="card-index">02</span><h3>用代码编排执行</h3><p>Claude 生成 Python 在沙箱 Code Execution 中并发调用工具，中间结果不回到模型上下文。复杂研究任务平均 token 从 43,588 降到 27,297，减少 37%。</p></article><article class="info-card reveal"><span class="card-index">03</span><h3>用示例定约定</h3><p>schema 只能表达结构，表达不了「何时填可选参数、ID 用什么格式」。在定义里加 <b>input_examples</b>，复杂参数处理准确率从 72% 提到 90%。</p></article><article class="info-card reveal"><span class="card-index">04</span><h3>按瓶颈选型</h3><p>工具定义吃太多上下文 → Tool Search Tool；中间结果污染 → Programmatic Tool Calling；参数误用与畸形调用 → Tool Use Examples。先解决最大瓶颈，再分层叠加。</p></article></div>
   </div>
 </section>
 <section class="slide" data-slide-kind="framework">
@@ -419,7 +443,7 @@ body { font-family: var(--font-body); }
   <div class="slide-content" data-layout-density="dense">
     <p class="eyebrow reveal">精读拆解 · 02 · 2/2</p>
     <h2 class="reveal">工具搜索</h2>
-    <div class="source-rows module-grid items-2" data-count="2"><article class="source-row reveal"><b>05</b><p>你仍然把全部工具定义交给 API，但用 &lt;b&gt;defer_loading: true&lt;/b&gt; 标记需要按需发现的工具。被 defer 的工具不会进入 Claude 的初始上下文，Claude 初始只能看到检索工具本身和最关键的 &lt;b&gt;defer_loading: false&lt;/b&gt; 工具。</p></article><article class="source-row reveal"><b>06</b><p>提示缓存说明：Tool Search Tool 不会破坏提示缓存，因为被 defer 的工具完全不在初始提示里，只在 Claude 检索后才加入上下文——系统提示与核心工具定义仍可缓存。</p></article></div>
+    <div class="source-rows module-grid items-2" data-count="2"><article class="source-row reveal"><b>05</b><p>你仍然把全部工具定义交给 API，但用 <b>defer_loading: true</b> 标记需要按需发现的工具。被 defer 的工具不会进入 Claude 的初始上下文，Claude 初始只能看到检索工具本身和最关键的 <b>defer_loading: false</b> 工具。</p></article><article class="source-row reveal"><b>06</b><p>提示缓存说明：Tool Search Tool 不会破坏提示缓存，因为被 defer 的工具完全不在初始提示里，只在 Claude 检索后才加入上下文——系统提示与核心工具定义仍可缓存。</p></article></div>
   </div>
 </section>
 <section class="slide" data-slide-kind="visual-3">

@@ -2,7 +2,6 @@ import { X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
-import { InkLoading } from "../components/ink-loading";
 import { getResourceById, getSlide } from "../lib/resources";
 
 export function SlidesPage() {
@@ -102,8 +101,10 @@ export function SlidesPage() {
           aria-label="正在加载幻灯片"
           className="absolute inset-0 z-[5] grid place-items-center bg-paper/80 backdrop-blur-sm"
         >
-          {/* 水墨山水加载动画（与 learn 页共用） */}
-          <InkLoading />
+          <div
+            className="h-10 w-10 animate-spin rounded-full border-[3px] border-border border-t-foreground/80"
+            aria-hidden="true"
+          />
         </div>
       )}
     </div>
