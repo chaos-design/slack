@@ -30,10 +30,10 @@ describe("<App /> routing", () => {
   it("navigates the home resource carousel", () => {
     renderAt("/");
 
-    // 18 resources grouped three per carousel node → 6 nodes; the newest
+    // 20 resources grouped three per carousel node → 7 nodes; the newest
     // resource leads the first node. The active dot carries aria-current.
     expect(screen.getByRole("link", { name: /Agent Harness 可视化指南/ })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /查看第 .* 组资料/ })).toHaveLength(6);
+    expect(screen.getAllByRole("button", { name: /查看第 .* 组资料/ })).toHaveLength(7);
 
     const secondDot = screen.getByRole("button", { name: "查看第 2 组资料" });
     expect(secondDot).toHaveAttribute("aria-current", "false");
@@ -64,11 +64,11 @@ describe("<App /> routing", () => {
   it("opens the learn page on the topmost study by default", () => {
     renderAt("/learn");
 
-    const topStudy = screen.getByTitle("Agent Harness 可视化指南") as HTMLIFrameElement;
+    const topStudy = screen.getByTitle("为 Claude 引入高级工具使用") as HTMLIFrameElement;
     expect(topStudy).toBeInTheDocument();
-    expect(topStudy.getAttribute("src")).toContain("a-visual-guide-to-agent-harnesses");
+    expect(topStudy.getAttribute("src")).toContain("introducing-advanced-tool-use-for-claude");
     expect(document.querySelector("nav a[aria-current='page']")).toHaveTextContent(
-      "Agent Harness 可视化指南",
+      "为 Claude 引入高级工具使用",
     );
   });
 

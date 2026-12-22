@@ -1,0 +1,34 @@
+{
+  "status": "fail",
+  "counts": {
+    "error": 1,
+    "warning": 1,
+    "info": 1
+  },
+  "issues": [
+    {
+      "severity": "error",
+      "code": "content.not_source_backed",
+      "artifact": "data",
+      "path": "original.groups[2].rows[0].en",
+      "message": "英文内容无法在 Markdown 来源中找到足够依据。",
+      "suggestion": "删除杜撰内容或改为原文支持的表达。"
+    },
+    {
+      "severity": "warning",
+      "code": "content.number_needs_review",
+      "artifact": "data",
+      "path": "$.quiz[2].wrongReason",
+      "message": "总结或解释中包含原文未明显支持的数字。",
+      "suggestion": "人工核对数字是否来自原文。"
+    },
+    {
+      "severity": "info",
+      "code": "content.manual_review_required",
+      "artifact": "data",
+      "path": "resources/11/artifacts/introducing-advanced-tool-use-for-claude.data.json",
+      "message": "事实准确性和是否胡编乱造仍需人工审查最终确认。",
+      "suggestion": "逐句对照 Markdown 审阅翻译、总结、quiz 和 glossary。"
+    }
+  ]
+}

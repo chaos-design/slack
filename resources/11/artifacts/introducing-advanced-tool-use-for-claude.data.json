@@ -1,0 +1,1170 @@
+{
+  "pageTitle": "为 Claude 引入高级工具使用",
+  "headerTitle": "Introducing advanced <span>tool use</span>",
+  "metadata": {
+    "title": "Introducing advanced tool use for Claude",
+    "sourceUrl": "https://www.anthropic.com/research/advanced-tool-use",
+    "fetchedAt": "2026-12-18 23:28:40",
+    "publishedAt": "2025-11-24"
+  },
+  "article": {
+    "title": "Introducing advanced tool use for Claude",
+    "sourceUrl": "https://www.anthropic.com/research/advanced-tool-use",
+    "fetchedAt": "2026-12-18 23:28:40",
+    "publishedAt": "2025-11-24",
+    "tags": [
+      "Claude Developer Platform",
+      "Tool Use",
+      "MCP",
+      "Context Engineering",
+      "Agent 架构"
+    ],
+    "anchors": [
+      {
+        "id": "section-1",
+        "label": "三大能力"
+      },
+      {
+        "id": "section-2",
+        "label": "工具搜索"
+      },
+      {
+        "id": "section-3",
+        "label": "程序化工具调用"
+      },
+      {
+        "id": "section-4",
+        "label": "工具使用示例"
+      },
+      {
+        "id": "section-5",
+        "label": "组合使用"
+      },
+      {
+        "id": "section-6",
+        "label": "最佳实践"
+      },
+      {
+        "id": "section-7",
+        "label": "上手指南"
+      },
+      {
+        "id": "section-8",
+        "label": "理解小测验"
+      }
+    ]
+  },
+  "hero": {
+    "title": "Introducing advanced tool use for Claude",
+    "meta": "Anthropic Engineering · 2025-11-24 · Bin Wu 等",
+    "en": "The future of AI agents is one where models work seamlessly across hundreds or thousands of tools. Today we are releasing three features: Tool Search Tool, Programmatic Tool Calling, and Tool Use Examples.",
+    "zh": "AI Agent 的未来，是模型在成百上千个工具之间无缝协作。Claude 开发者平台今日发布三项能力：Tool Search Tool、Programmatic Tool Calling 与 Tool Use Examples。"
+  },
+  "summary": {
+    "overviewTitle": "全文速览",
+    "thesis": "工具使用正在从「函数调用」演进为「智能编排」：按需发现工具、用代码编排执行、用示例传递用法约定，三者分别解决上下文膨胀、中间结果污染与参数误用三个瓶颈。",
+    "lead": "当 Agent 连接的工具达到数百甚至数千，把全部工具定义塞进上下文既烧 token 又降低选准率。Anthropic 因此发布三项能力：Tool Search Tool 用 defer_loading 把工具变成按需检索对象，只加载当前任务需要的 3-5 个；Programmatic Tool Calling 让 Claude 写 Python 编排工具调用，中间结果在沙箱里被代码消费，只有最终输出进入上下文；Tool Use Examples 在工具定义里直接附上调用示例，让模型从示例而非仅从 schema 学会用法约定。三者叠加，把工具使用从简单函数调用推向智能编排。",
+    "cards": [
+      {
+        "icon": "🔍",
+        "title": "按需发现工具",
+        "body": "工具定义标记 <b>defer_loading: true</b> 后不进入初始上下文，Claude 通过检索工具只展开当前任务需要的 3-5 个。上下文消耗从约 77K 降到约 8.7K，保留 95% 窗口。"
+      },
+      {
+        "icon": "🧮",
+        "title": "用代码编排执行",
+        "body": "Claude 生成 Python 在沙箱 Code Execution 中并发调用工具，中间结果不回到模型上下文。复杂研究任务平均 token 从 43,588 降到 27,297，减少 37%。"
+      },
+      {
+        "icon": "📓",
+        "title": "用示例定约定",
+        "body": "schema 只能表达结构，表达不了「何时填可选参数、ID 用什么格式」。在定义里加 <b>input_examples</b>，复杂参数处理准确率从 72% 提到 90%。"
+      },
+      {
+        "icon": "🎯",
+        "title": "按瓶颈选型",
+        "body": "工具定义吃太多上下文 → Tool Search Tool；中间结果污染 → Programmatic Tool Calling；参数误用与畸形调用 → Tool Use Examples。先解决最大瓶颈，再分层叠加。"
+      }
+    ],
+    "keyPoints": [
+      {
+        "label": "核心判断",
+        "text": "上下文预算决定了工具使用方式：工具定义与中间结果都是 token 消耗，先省这两块，模型才有余力处理真正的推理。"
+      },
+      {
+        "label": "机制设计",
+        "text": "三项能力分别作用在「发现」「执行」「调用」三个环节：检索保发现，代码保执行，示例保调用正确，互为补充而非替代。"
+      },
+      {
+        "label": "量化证据",
+        "text": "MCP 评测中 Tool Search Tool 让 Opus 4 从 49% 提到 74%、Opus 4.5 从 79.5% 提到 88.1%；PTC 让知识检索 25.6% → 28.5%、GIA 基准 46.5% → 51.2%。"
+      },
+      {
+        "label": "代价与取舍",
+        "text": "每项能力都增加一次额外环节（检索步骤、代码执行步骤、示例 token），只有当收益（省 token、提准确率）大于新增延迟与成本时才值得启用。"
+      }
+    ]
+  },
+  "framework": {
+    "title": "文章逻辑框架",
+    "nodes": [
+      {
+        "id": "fw-1",
+        "label": "问题起点",
+        "summary": "Agent 要跨数百工具协作，但工具定义与中间结果会吃光上下文：50K+ token 还没开始干活。"
+      },
+      {
+        "id": "fw-2",
+        "label": "三大发布",
+        "summary": "Tool Search Tool（按需发现）、Programmatic Tool Calling（代码编排）、Tool Use Examples（示例定约定）。"
+      },
+      {
+        "id": "fw-3",
+        "label": "工具搜索",
+        "summary": "defer_loading 让工具可检索不可默认加载，只展开 3-5 个相关工具，保留 95% 上下文。"
+      },
+      {
+        "id": "fw-4",
+        "label": "程序化调用",
+        "summary": "Claude 写 Python 在沙箱内并发调工具，中间结果由代码消费，只有最终输出进上下文。"
+      },
+      {
+        "id": "fw-5",
+        "label": "工具示例",
+        "summary": "input_examples 传递格式约定与可选参数组合模式，弥补 schema 无法表达用法的缺口。"
+      },
+      {
+        "id": "fw-6",
+        "label": "按瓶颈选型",
+        "summary": "上下文膨胀、中间结果污染、参数误用三个瓶颈分别对应一项能力，先治最大的。"
+      },
+      {
+        "id": "fw-7",
+        "label": "最佳实践",
+        "summary": "清晰的工具命名与描述提升检索命中；文档化返回格式让解析代码正确；示例用真实数据、每工具 1-5 条。"
+      },
+      {
+        "id": "fw-8",
+        "label": "落地",
+        "summary": "beta 头部 advanced-tool-use-2025-11-20，组合使用三类工具定义字段即可启用。"
+      }
+    ],
+    "edges": [
+      {
+        "from": "fw-1",
+        "to": "fw-2"
+      },
+      {
+        "from": "fw-2",
+        "to": "fw-3"
+      },
+      {
+        "from": "fw-2",
+        "to": "fw-4"
+      },
+      {
+        "from": "fw-2",
+        "to": "fw-5"
+      },
+      {
+        "from": "fw-3",
+        "to": "fw-6"
+      },
+      {
+        "from": "fw-4",
+        "to": "fw-6"
+      },
+      {
+        "from": "fw-5",
+        "to": "fw-6"
+      },
+      {
+        "from": "fw-6",
+        "to": "fw-7"
+      },
+      {
+        "from": "fw-7",
+        "to": "fw-8"
+      }
+    ]
+  },
+  "sections": [
+    {
+      "num": "1",
+      "toc": "三大能力",
+      "title": "为什么工具使用需要升级",
+      "rows": [
+        {
+          "en": "The future of AI agents is one where models work seamlessly across hundreds or thousands of tools: an IDE assistant that integrates git operations, file manipulation, package managers, testing frameworks, and deployment pipelines, or an operations coordinator that connects Slack, GitHub, Google Drive, Jira, company databases, and dozens of MCP servers simultaneously.",
+          "zh": "AI Agent 的未来，是模型在成百上千个工具之间无缝协作：比如一个同时接入 git 操作、文件处理、包管理器、测试框架与部署流水线的 IDE 助手，或一个同时连接 Slack、GitHub、Google Drive、Jira、公司数据库和几十个 MCP 服务器的运营协调器。"
+        },
+        {
+          "en": "To build effective agents, they need to work with unlimited tool libraries without stuffing every definition into context upfront. Tool results and definitions can sometimes consume 50,000+ tokens before an agent reads a request.",
+          "zh": "要构建有效的 Agent，它们必须能驾驭无限大的工具库，而不是把所有工具定义预先塞进上下文。工具结果与定义有时会在 Agent 读完请求之前就吃掉 50,000+ token。"
+        },
+        {
+          "en": "Agents also need the ability to call tools from code. When using natural language tool calling, each invocation requires a full inference pass, and intermediate results pile up in context whether they're useful or not.",
+          "zh": "Agent 还需要从代码中调用工具的能力。用自然语言方式调用工具时，每次调用都要经过一轮完整推理，中间结果无论有没有用都会堆积在上下文里。"
+        },
+        {
+          "en": "Agents also need to learn correct tool usage from examples, not just schema definitions. JSON schemas define what's structurally valid, but can't express usage patterns: when to include optional parameters, which combinations make sense, or what conventions your API expects.",
+          "zh": "Agent 还需要从示例而不仅是 schema 定义中学习正确的工具用法。JSON schema 只能界定结构上合法，却表达不了使用模式：何时该带可选参数、哪些组合合理、你的 API 有哪些约定。"
+        },
+        {
+          "en": "In internal testing, we've found these features have helped us build things that wouldn't have been possible with conventional tool use patterns. For example, Claude for Excel uses Programmatic Tool Calling to read and modify spreadsheets with thousands of rows without overloading the model's context window.",
+          "zh": "内部测试中，这些能力让我们做出了一些传统工具使用模式无法实现的东西。例如 Claude for Excel 使用程序化工具调用，读写上千行的电子表格而不会压垮模型上下文。"
+        }
+      ]
+    },
+    {
+      "num": "2",
+      "toc": "工具搜索",
+      "title": "Tool Search Tool：按需发现工具",
+      "rows": [
+        {
+          "en": "Consider a five-server setup: GitHub 35 tools (~26K tokens), Slack 11 tools (~21K tokens), Sentry 5 tools (~3K tokens), Grafana 5 tools (~3K tokens), Splunk 2 tools (~2K tokens). That's 58 tools consuming approximately 55K tokens before the conversation even starts.",
+          "zh": "以一个五服务器配置为例：GitHub 35 个工具（约 26K token）、Slack 11 个（约 21K）、Sentry 5 个（约 3K）、Grafana 5 个（约 3K）、Splunk 2 个（约 2K）。对话还没开始，58 个工具就已吃掉约 55K token。"
+        },
+        {
+          "en": "The most common failures are wrong tool selection and incorrect parameters, especially when tools have similar names like notification-send-user vs. notification-send-channel.",
+          "zh": "但 token 成本不是唯一问题。最常见的失败是选错工具和传错参数，尤其当工具名字高度相似时，比如 notification-send-user 与 notification-send-channel。"
+        },
+        {
+          "en": "Tool Search Tool preserves 191,300 tokens of context compared to 122,800 with Claude's traditional approach. With the Tool Search Tool, total context consumption drops to about 8.7K tokens, preserving 95% of the context window — an 85% reduction in token usage.",
+          "zh": "对比传统方式，Tool Search Tool 保留 191,300 token 的可用上下文，而传统方式只有 122,800。启用后总上下文消耗降到约 8.7K token，保留 95% 的窗口——token 使用减少 85%。"
+        },
+        {
+          "en": "Internal testing showed significant accuracy improvements on MCP evaluations when working with large tool libraries. Opus 4 improved from 49% to 74%, and Opus 4.5 improved from 79.5% to 88.1% with Tool Search Tool enabled.",
+          "zh": "内部测试显示，在大工具库的 MCP 评测中，启用 Tool Search Tool 后准确率显著提升：Opus 4 从 49% 提升到 74%，Opus 4.5 从 79.5% 提升到 88.1%。"
+        },
+        {
+          "en": "You provide all your tool definitions to the API, but mark tools with defer_loading: true to make them discoverable on-demand. Deferred tools aren't loaded into Claude's context initially; Claude only sees the Tool Search Tool itself plus your most critical tools marked defer_loading: false.",
+          "zh": "你仍然把全部工具定义交给 API，但用 <b>defer_loading: true</b> 标记需要按需发现的工具。被 defer 的工具不会进入 Claude 的初始上下文，Claude 初始只能看到检索工具本身和最关键的 <b>defer_loading: false</b> 工具。"
+        },
+        {
+          "en": "Prompt caching note: Tool Search Tool doesn't break prompt caching because deferred tools are excluded from the initial prompt entirely. They're only added to context after Claude searches for them, so your system prompt and core tool definitions remain cacheable.",
+          "zh": "提示缓存说明：Tool Search Tool 不会破坏提示缓存，因为被 defer 的工具完全不在初始提示里，只在 Claude 检索后才加入上下文——系统提示与核心工具定义仍可缓存。"
+        }
+      ]
+    },
+    {
+      "num": "3",
+      "toc": "程序化调用",
+      "title": "Programmatic Tool Calling：用代码编排工具",
+      "rows": [
+        {
+          "en": "Context pollution from intermediate results: when Claude analyzes a 10MB log file for error patterns, the entire file enters its context window, even though Claude only needs a summary of error frequencies.",
+          "zh": "中间结果造成上下文污染：Claude 分析一个 10MB 日志文件找错误模式时，整个文件都进了上下文窗口，而它其实只需要一个错误频率摘要。"
+        },
+        {
+          "en": "Each tool call requires a full model inference pass. A five-tool workflow means five inference passes plus Claude parsing each result, comparing values, and synthesizing conclusions — slow and error-prone.",
+          "zh": "每次工具调用都要经过一轮完整模型推理。五个工具的流程就意味着五轮推理，外加 Claude 逐个解析结果、比较数值、综合结论——既慢又容易出错。"
+        },
+        {
+          "en": "Instead of each tool result returning to Claude, Claude writes a Python script that orchestrates the entire workflow. The script runs in the Code Execution tool (a sandboxed environment), pausing when it needs results from your tools. Claude only sees the final output.",
+          "zh": "程序化工具调用让 Claude 写一段 Python 脚本编排整个流程，脚本运行在 Code Execution 工具（沙箱环境）里，需要工具结果时暂停。工具结果由脚本处理而不是被模型消费，Claude 只看最终输出。"
+        },
+        {
+          "en": "Average usage dropped from 43,588 to 27,297 tokens, a 37% reduction on complex research tasks. When Claude orchestrates 20+ tool calls in a single code block, you eliminate 19+ inference passes.",
+          "zh": "量化收益：复杂研究任务的平均 token 使用从 43,588 降到 27,297，减少 37%；当 Claude 在一个代码块里编排 20+ 次工具调用时，省去 19+ 轮模型推理。"
+        },
+        {
+          "en": "Internal knowledge retrieval improved from 25.6% to 28.5%; GIA benchmarks improved from 46.5% to 51.2%.",
+          "zh": "准确率同样提升：内部知识检索从 25.6% 提高到 28.5%，GIA 基准从 46.5% 提高到 51.2%。"
+        }
+      ]
+    },
+    {
+      "num": "4",
+      "toc": "工具使用示例",
+      "title": "Tool Use Examples：示例即约定",
+      "rows": [
+        {
+          "en": "JSON Schema excels at defining structure — types, required fields, allowed enums — but it can't express usage patterns: when to include optional parameters, which combinations make sense, or what conventions your API expects.",
+          "zh": "JSON Schema 擅长定义结构——类型、必填字段、允许的枚举——但表达不了使用模式：何时该带可选参数、哪些组合合理、你的 API 有哪些约定。"
+        },
+        {
+          "en": "The schema defines what's valid, but leaves critical questions unanswered: should due_date use 2024-11-06, Nov 6 2024, or 2024-11-06T00:00:00Z? Is reporter.id a UUID, USR-12345, or just 12345?",
+          "zh": "schema 只定义了什么是合法的，却回答不了关键问题：due_date 该用 2024-11-06、Nov 6, 2024 还是 2024-11-06T00:00:00Z？reporter.id 是 UUID、USR-12345 还是纯 12345？"
+        },
+        {
+          "en": "From these three examples, Claude learns format conventions: dates use YYYY-MM-DD, user IDs follow USR-XXXXX, labels use kebab-case — plus nested structure patterns and how optional parameters correlate.",
+          "zh": "从这三条示例里，Claude 学到格式约定：日期用 YYYY-MM-DD、用户 ID 形如 USR-XXXXX、标签用 kebab-case，同时学会嵌套结构的构造方式和可选参数的相关性。"
+        },
+        {
+          "en": "In our own internal testing, tool use examples improved accuracy from 72% to 90% on complex parameter handling.",
+          "zh": "内部测试中，工具使用示例把复杂参数处理的准确率从 72% 提升到 90%。"
+        }
+      ]
+    },
+    {
+      "num": "5",
+      "toc": "组合使用",
+      "title": "三项能力如何叠加",
+      "rows": [
+        {
+          "en": "Not every agent needs to use all three features for a given task. Start with your biggest bottleneck: context bloat from tool definitions points to Tool Search Tool; large intermediate results polluting context points to Programmatic Tool Calling; parameter errors and malformed calls point to Tool Use Examples.",
+          "zh": "不是每个 Agent 每次任务都需要三项能力。从最大瓶颈切入：工具定义导致的上下文膨胀 → Tool Search Tool；大块中间结果污染上下文 → Programmatic Tool Calling；参数错误与畸形调用 → Tool Use Examples。"
+        },
+        {
+          "en": "They're complementary: Tool Search Tool ensures the right tools are found, Programmatic Tool Calling ensures efficient execution, and Tool Use Examples ensure correct invocation.",
+          "zh": "三者互补：Tool Search Tool 保证找对工具，Programmatic Tool Calling 保证高效执行，Tool Use Examples 保证调用正确。"
+        }
+      ]
+    },
+    {
+      "num": "6",
+      "toc": "最佳实践",
+      "title": "工程落地清单",
+      "rows": [
+        {
+          "en": "Tool search matches against names and descriptions, so clear, descriptive definitions improve discovery accuracy. Keep your three to five most-used tools always loaded, defer the rest.",
+          "zh": "工具搜索按名称与描述匹配，清晰、有描述性的定义能提升发现准确率。最常用的三五个工具保持常载，其余全部 defer。"
+        },
+        {
+          "en": "Since Claude writes code to parse tool outputs, document return formats clearly. Opt-in programmatic orchestration for tools that can run in parallel and operations safe to retry.",
+          "zh": "既然 Claude 要写代码解析工具输出，就把返回格式写清楚。可并行运行的工具与幂等可重试的操作，适合加入程序化编排。"
+        },
+        {
+          "en": "Craft examples for behavioral clarity: use realistic data, show minimal, partial, and full specification patterns, keep to 1-5 examples per tool, and add examples only where correct usage isn't obvious from the schema.",
+          "zh": "示例要为行为清晰度服务：用真实数据，展示极简、部分、完整三种规格模式，每个工具 1-5 条，只在 schema 看不出正确用法的地方才加。"
+        }
+      ]
+    },
+    {
+      "num": "7",
+      "toc": "上手指南",
+      "title": "Getting started",
+      "rows": [
+        {
+          "en": "These features are available in beta. To enable them, add the beta header advanced-tool-use-2025-11-20 and include the tools you need, along with defer_loading, allowed_callers, and input_examples where applicable.",
+          "zh": "这些能力目前处于 beta。启用方式为加上 beta 头部 advanced-tool-use-2025-11-20，并按需带上相关工具与 defer_loading、allowed_callers、input_examples 字段。"
+        },
+        {
+          "en": "These features move tool use from simple function calling toward intelligent orchestration. As agents tackle more complex workflows spanning dozens of tools and large datasets, dynamic discovery, efficient execution, and reliable invocation become foundational.",
+          "zh": "这些能力把工具使用从简单的函数调用推向智能编排。当 Agent 处理横跨数十个工具与大数据集的复杂工作流时，动态发现、高效执行与可靠调用将成为基础设施。"
+        }
+      ]
+    },
+    {
+      "num": "8",
+      "toc": "小测验",
+      "title": "理解小测验",
+      "type": "quiz",
+      "rows": [
+        {
+          "en": "Check your understanding of the three features: Tool Search Tool, Programmatic Tool Calling, and Tool Use Examples, including when each one pays off.",
+          "zh": "检验你对三项能力——Tool Search Tool、Programmatic Tool Calling 与 Tool Use Examples——的理解，包括各自何时才划算。"
+        }
+      ],
+      "quiz": [
+        {
+          "q": "启用 Tool Search Tool 后，被 defer_loading 标记的工具何时进入 Claude 的上下文？",
+          "opts": [
+            "工具被 Claude 检索到并展开为完整定义之后",
+            "随初始提示一起加载，只是标记为低频",
+            "每次对话开始前批量预加载",
+            "它们不会进入上下文，工具结果直接回传"
+          ],
+          "a": 0,
+          "fb": "✅ 原文：deferred tools aren't loaded initially；Claude 搜索后，匹配工具的引用才在上下文中展开为完整定义。"
+        },
+        {
+          "q": "Programmatic Tool Calling 中，工具结果的去向是？",
+          "opts": [
+            "每个结果都回到 Claude 上下文供其逐步推理",
+            "由沙箱里的编排脚本处理，只有代码最终输出进入 Claude 上下文",
+            "直接写入数据库，Claude 通过读表获取",
+            "由第二个模型代为摘要后再进上下文"
+          ],
+          "a": 1,
+          "fb": "✅ 原文：工具结果经 API 返回后由脚本处理而非被模型消费，Claude 只看代码的最终输出（code_execution_tool_result 的 stdout）。"
+        },
+        {
+          "q": "哪项数据支持「Tool Use Examples 显著提升复杂参数准确率」？",
+          "opts": [
+            "内部测试准确率从 72% 提升到 90%",
+            "token 消耗减少 37%",
+            "Opus 4 从 49% 提升到 74%",
+            "知识检索从 25.6% 提升到 28.5%"
+          ],
+          "a": 0,
+          "fb": "✅ 原文明确：tool use examples improved accuracy from 72% to 90% on complex parameter handling。其余数字分别属于 PTC 与 Tool Search Tool。"
+        },
+        {
+          "q": "按文章的选型建议，工具定义占用超过 10K token 时最该启用什么？",
+          "opts": [
+            "Tool Search Tool",
+            "Tool Use Examples",
+            "Programmatic Tool Calling",
+            "把全部工具改成自然语言描述"
+          ],
+          "a": 0,
+          "fb": "✅ 原文「Use it when」清单：工具定义消耗 >10K token、出现工具选择准确率问题、多服务器 MCP 系统、10+ 工具。"
+        }
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "question": "启用 Tool Search Tool 后，被 defer_loading 标记的工具何时进入 Claude 的上下文？",
+      "options": [
+        "工具被 Claude 检索到并展开为完整定义之后",
+        "随初始提示一起加载，只是被标记为低频使用",
+        "每次对话开始前批量预加载",
+        "它们不会进入上下文，工具结果直接回传给用户"
+      ],
+      "answer": 0,
+      "explain": "原文明确说被 defer 的工具不会进入 Claude 的初始上下文；Claude 检索时，匹配工具的引用才在上下文中展开为完整定义。",
+      "wrongReason": "其余选项混淆了加载时机：预加载与随初始提示加载正是传统方式；deferred 工具会进入上下文，只是被推迟到检索命中之后。",
+      "sourceAnchor": "How the Tool Search Tool works"
+    },
+    {
+      "question": "Programmatic Tool Calling 中，工具调用结果的流向是？",
+      "options": [
+        "每个结果都回到 Claude 上下文供其逐步推理",
+        "由沙箱里的编排脚本处理，只有代码最终输出进入 Claude 上下文",
+        "结果直接写入数据库，Claude 通过读表获取",
+        "由第二个模型代为摘要后再进入上下文"
+      ],
+      "answer": 1,
+      "explain": "原文：你通过 API 返回工具结果后，它们被脚本（Code Execution 沙箱）处理而不是被模型消费；代码执行完，只有 stdout 最终输出返回给 Claude。",
+      "wrongReason": "「结果逐一回模型」是传统方式的问题所在；数据库与第二模型摘要在原文中均未出现。",
+      "sourceAnchor": "How Programmatic Tool Calling works"
+    },
+    {
+      "question": "哪组数据支持「Tool Use Examples 显著提升复杂参数处理准确率」？",
+      "options": [
+        "内部测试准确率从 72% 提升到 90%",
+        "平均 token 消耗从 43,588 降到 27,297",
+        "Opus 4 在 MCP 评测中从 49% 提升到 74%",
+        "知识检索从 25.6% 提升到 28.5%"
+      ],
+      "answer": 0,
+      "explain": "原文明确：tool use examples improved accuracy from 72% to 90% on complex parameter handling。",
+      "wrongReason": "其余数字分属其他能力：平均 token 消耗下降 37% 是 Programmatic Tool Calling 的节省；「49% 提升到 74%」是 Tool Search Tool 在 Opus 4 上的 MCP 评测提升；只有「复杂参数处理准确率从 72% 提升到 90%」才是工具示例（Tool Use Examples）带来的。",
+      "sourceAnchor": "Tool Use Examples · Our solution"
+    },
+    {
+      "question": "按文章的选型建议，工具定义占用超过 10K token 时最该启用哪项能力？",
+      "options": [
+        "Tool Search Tool",
+        "Tool Use Examples",
+        "Programmatic Tool Calling",
+        "把全部工具改写成自然语言描述"
+      ],
+      "answer": 0,
+      "explain": "原文「Use it when」清单包含：工具定义消耗 >10K token、出现工具选择准确率问题、多服务器 MCP 系统、可调用工具 10+ 个。",
+      "wrongReason": "Tool Use Examples 解决的是参数约定问题，PTC 解决的是中间结果与多轮推理问题；改写描述并未被原文建议。",
+      "sourceAnchor": "When to use the Tool Search Tool"
+    }
+  ],
+  "original": {
+    "title": "Introducing advanced tool use for Claude",
+    "meta": "Anthropic Engineering · 2025-11-24",
+    "groups": [
+      {
+        "group": "引言：工具使用的未来 · Introduction",
+        "rows": [
+          {
+            "type": "bilingual",
+            "en": "The future of AI agents is one where models work seamlessly across hundreds or thousands of tools. An IDE assistant that integrates git operations, file manipulation, package managers, testing frameworks, and deployment pipelines. An operations coordinator that connects Slack, GitHub, Google Drive, Jira, company databases, and dozens of MCP servers simultaneously.",
+            "zh": "AI Agent 的未来，是模型在成百上千个工具之间无缝协作：一个同时接入 git 操作、文件处理、包管理器、测试框架与部署流水线的 IDE 助手；一个同时连接 Slack、GitHub、Google Drive、Jira、公司数据库和几十个 MCP 服务器的运营协调器。"
+          },
+          {
+            "type": "image",
+            "src": "assets/cover-advanced-tool-use.jpg",
+            "alt": "Introducing advanced tool use on the Claude Developer Platform",
+            "caption": "图：Claude 开发者平台高级工具使用能力发布封面。"
+          },
+          {
+            "type": "bilingual",
+            "en": "To build effective agents, they need to work with unlimited tool libraries without stuffing every definition into context upfront. Our blog article on using code execution with MCP discussed how tool results and definitions can sometimes consume 50,000+ tokens before an agent reads a request. Agents should discover and load tools on-demand, keeping only what's relevant for the current task.",
+            "zh": "要构建有效的 Agent，它们必须能驾驭无限大的工具库，而不是把所有工具定义预先塞进上下文。我们此前关于用代码执行搭配 MCP 的文章讨论过：工具结果与定义有时会在 Agent 读完请求之前就吃掉 50,000+ token。Agent 应当按需发现并加载工具，只保留与当前任务相关的内容。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Agents also need the ability to call tools from code. When using natural language tool calling, each invocation requires a full inference pass, and intermediate results pile up in context whether they're useful or not. Code is a natural fit for orchestration logic, such as loops, conditionals, and data transformations. Agents need the flexibility to choose between code execution and inference based on the task at hand.",
+            "zh": "Agent 还需要从代码中调用工具的能力。用自然语言方式调用工具时，每次调用都要经过一轮完整推理，中间结果无论有没有用都会堆积在上下文里。代码天然是编排逻辑（循环、条件、数据变换）的载体，Agent 需要按任务在代码执行与推理之间灵活选择。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Agents also need to learn correct tool usage from examples, not just schema definitions. JSON schemas define what's structurally valid, but can't express usage patterns: when to include optional parameters, which combinations make sense, or what conventions your API expects.",
+            "zh": "Agent 还需要从示例而不仅是 schema 定义中学习正确的工具用法。JSON schema 只能界定结构上合法，却表达不了使用模式：何时该带可选参数、哪些组合合理、你的 API 有哪些约定。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Today, we're releasing three features that make this possible: Tool Search Tool, which allows Claude to use search tools to access thousands of tools without consuming its context window; Programmatic Tool Calling, which allows Claude to invoke tools in a code execution environment reducing the impact on the model's context window; and Tool Use Examples, which provides a universal standard for demonstrating how to effectively use a given tool.",
+            "zh": "今天，我们发布让这一切成为可能的三项能力：Tool Search Tool，让 Claude 通过检索工具访问数千个工具而不吞噬上下文窗口；Programmatic Tool Calling，让 Claude 在代码执行环境中调用工具，减少对模型上下文的影响；Tool Use Examples，为「如何有效使用某个工具」提供通用示例标准。"
+          },
+          {
+            "type": "image",
+            "src": "assets/video-thumbnail-maxres.jpg",
+            "alt": "Video thumbnail",
+            "caption": "图：高级工具使用能力演示视频缩略图。"
+          },
+          {
+            "type": "bilingual",
+            "en": "In internal testing, we've found these features have helped us build things that wouldn't have been possible with conventional tool use patterns. For example, Claude for Excel uses Programmatic Tool Calling to read and modify spreadsheets with thousands of rows without overloading the model's context window. Based on our experience, we believe these features open up new possibilities for what you can build with Claude.",
+            "zh": "内部测试中，这些能力让我们做出了一些传统工具使用模式无法实现的东西。例如 Claude for Excel 使用程序化工具调用，读写上千行的电子表格而不会压垮模型上下文。基于我们的经验，我们相信这些能力打开了用 Claude 构建应用的更多可能。"
+          }
+        ]
+      },
+      {
+        "group": "Tool Search Tool · 工具搜索",
+        "rows": [
+          {
+            "type": "bilingual",
+            "en": "MCP tool definitions provide important context, but as more servers connect, those tokens can add up. Consider a five-server setup: GitHub 35 tools (~26K tokens), Slack 11 tools (~21K tokens), Sentry 5 tools (~3K tokens), Grafana 5 tools (~3K tokens), Splunk 2 tools (~2K tokens). That's 58 tools consuming approximately 55K tokens before the conversation even starts. Add more servers like Jira (which alone uses ~17K tokens) and you're quickly approaching 100K+ token overhead. At Anthropic, we've seen tool definitions consume 134K tokens before optimization.",
+            "zh": "MCP 工具定义提供重要上下文，但连接的服务器越多，token 越堆越高。以一个五服务器配置为例：GitHub 35 个工具（约 26K token）、Slack 11 个（约 21K）、Sentry 5 个（约 3K）、Grafana 5 个（约 3K）、Splunk 2 个（约 2K）。对话还没开始，58 个工具就吃掉约 55K token；再加上 Jira（单个约 17K），很快逼近 100K+ 的 token 开销。在 Anthropic，我们见过工具定义在优化前占用 134K token。"
+          },
+          {
+            "type": "bilingual",
+            "en": "But token cost isn't the only issue. The most common failures are wrong tool selection and incorrect parameters, especially when tools have similar names like notification-send-user vs. notification-send-channel.",
+            "zh": "但 token 成本不是唯一问题。最常见的失败是选错工具和传错参数，尤其当工具名字高度相似时，比如 notification-send-user 与 notification-send-channel。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Instead of loading all tool definitions upfront, the Tool Search Tool discovers tools on-demand. Claude only sees the tools it actually needs for the current task. Tool Search Tool preserves 191,300 tokens of context compared to 122,800 with Claude's traditional approach.",
+            "zh": "Tool Search Tool 不把所有工具定义预先加载，而是按需发现工具。Claude 只看到当前任务真正需要的工具。对比传统方式（保留 122,800 token 可用上下文），Tool Search Tool 能保留 191,300 token。"
+          },
+          {
+            "type": "image",
+            "src": "assets/tool-search-tool-diagram.png",
+            "alt": "Tool Search Tool diagram",
+            "caption": "图：Tool Search Tool 工作机制——按需检索并展开工具定义，保留约 95% 上下文窗口。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Traditional approach: all tool definitions loaded upfront (~72K tokens for 50+ MCP tools), with conversation history and system prompt competing for remaining space, totaling ~77K tokens before any work begins. With the Tool Search Tool: only the search tool is loaded upfront (~500 tokens), tools are discovered on-demand (3-5 relevant tools, ~3K tokens), totaling ~8.7K tokens and preserving 95% of the context window. This represents an 85% reduction in token usage while maintaining access to your full tool library.",
+            "zh": "传统方式：全部工具定义预先加载（50+ 个 MCP 工具约 72K token），对话历史与系统提示争抢剩余空间，任何工作开始之前总消耗已达约 77K token。使用 Tool Search Tool：只有检索工具预先加载（约 500 token），按需发现工具（3-5 个相关工具，约 3K token），总消耗约 8.7K token，保留 95% 的上下文窗口。token 使用减少 85%，同时仍可访问完整工具库。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Internal testing showed significant accuracy improvements on MCP evaluations when working with large tool libraries. Opus 4 improved from 49% to 74%, and Opus 4.5 improved from 79.5% to 88.1% with Tool Search Tool enabled.",
+            "zh": "内部测试显示，在大工具库的 MCP 评测中，启用 Tool Search Tool 后准确率显著提升：Opus 4 从 49% 提升到 74%，Opus 4.5 从 79.5% 提升到 88.1%。"
+          },
+          {
+            "type": "bilingual",
+            "en": "The Tool Search Tool lets Claude dynamically discover tools instead of loading all definitions upfront. You provide all your tool definitions to the API, but mark tools with defer_loading: true to make them discoverable on-demand. Deferred tools aren't loaded into Claude's context initially. Claude only sees the Tool Search Tool itself plus any tools with defer_loading: false (your most critical, frequently-used tools). When Claude needs specific capabilities, it searches for relevant tools; the Tool Search Tool returns references to matching tools, which get expanded into full definitions in Claude's context.",
+            "zh": "Tool Search Tool 让 Claude 动态发现工具，而非预加载全部定义。你仍把全部工具定义交给 API，但用 defer_loading: true 标记可被按需发现的工具；被 defer 的工具不会进入 Claude 的初始上下文，Claude 初始只能看到检索工具本身和最关键的 defer_loading: false 工具。当 Claude 需要某种能力时，它检索相关工具，检索工具返回匹配工具的引用，随后这些引用在上下文中展开为完整定义。"
+          },
+          {
+            "type": "bilingual",
+            "en": "For example, if Claude needs to interact with GitHub, it searches for github, and only github.createPullRequest and github.listIssues get loaded — not your other 50+ tools from Slack, Jira, and Google Drive. This way, Claude has access to your full tool library while only paying the token cost for tools it actually needs. Prompt caching note: Tool Search Tool doesn't break prompt caching because deferred tools are excluded from the initial prompt entirely; they're only added to context after Claude searches for them, so your system prompt and core tool definitions remain cacheable.",
+            "zh": "例如，当 Claude 需要操作 GitHub 时，它检索 github，被加载的只有 github.createPullRequest 和 github.listIssues——而不是你 Slack、Jira、Google Drive 上另外 50+ 个工具。这样 Claude 既拥有完整工具库，又只为真正用到的工具支付 token。提示缓存说明：Tool Search Tool 不会破坏提示缓存，因为被 defer 的工具完全不在初始提示里，只在检索后才加入，系统提示与核心工具定义仍可缓存。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Code example (json): {  \"tools\": [   {\"type\": \"tool_search_tool_regex_20251119\", \"name\": \"tool_search_tool_regex\"},   {    \"name\": \"github.createPullRequest\",    \"description\": \"Create a pull request\",    \"input_schema\": {...},    \"defer_loading\": true   }   // ... hundreds more deferred tools with defer_loading: true  ] }",
+            "zh": "代码示例（json）：{  \"tools\": [   {\"type\": \"tool_search_tool_regex_20251119\", \"name\": \"tool_search_tool_regex\"},   {    \"name\": \"github.createPullRequest\",    \"description\": \"Create a pull request\",    \"input_schema\": {...},    \"defer_loading\": true   }   // ... hundreds more deferred tools with defer_loading: true  ] }"
+          },
+          {
+            "type": "bilingual",
+            "en": "Code example (json): {  \"type\": \"mcp_toolset\",  \"mcp_server_name\": \"google-drive\",  \"default_config\": {\"defer_loading\": true},  \"configs\": {   \"search_files\": {\"defer_loading\": false}  } }",
+            "zh": "代码示例（json）：{  \"type\": \"mcp_toolset\",  \"mcp_server_name\": \"google-drive\",  \"default_config\": {\"defer_loading\": true},  \"configs\": {   \"search_files\": {\"defer_loading\": false}  } }"
+          },
+          {
+            "type": "bilingual",
+            "en": "The Claude Developer Platform provides regex-based and BM25-based search tools out of the box, but you can also implement custom search tools using embeddings or other strategies.",
+            "zh": "Claude 开发者平台开箱提供基于正则与基于 BM25 的检索工具，你也可以用嵌入或其他策略实现自定义检索工具。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Like any architectural decision, enabling the Tool Search Tool involves trade-offs. The feature adds a search step before tool invocation, so it delivers the best ROI when the context savings and accuracy improvements outweigh additional latency. Use it when tool definitions consume >10K tokens, you're experiencing tool selection accuracy issues, building MCP-powered systems with multiple servers, or have 10+ tools available. It's less beneficial for small tool libraries (<10 tools), when all tools are used frequently in every session, or when tool definitions are compact.",
+            "zh": "和任何架构决策一样，启用 Tool Search Tool 存在取舍：它增加了一步检索，只有当上下文节省与准确率提升大于新增延迟时回报最高。适用场景：工具定义消耗 >10K token、出现工具选择准确率问题、多服务器 MCP 系统、可调用工具 10+ 个；不适用：工具库很小（<10 个）、所有工具在每次会话都高频使用、工具定义本身很紧凑。"
+          }
+        ]
+      },
+      {
+        "group": "Programmatic Tool Calling · 程序化工具调用",
+        "rows": [
+          {
+            "type": "bilingual",
+            "en": "When using natural language tool calling, each invocation requires a full inference pass, and intermediate results pile up in context whether they're useful or not.",
+            "zh": "用自然语言方式调用工具时，每次调用都要经过一轮完整推理，中间结果无论有没有用都会堆积在上下文里。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Programmatic Tool Calling enables Claude to orchestrate tools through code rather than through individual API round-trips. Instead of Claude requesting tools one at a time with each result returned to its context, Claude writes code that calls multiple tools, processes their outputs, and controls what information actually enters its context window. Loops, conditionals, data transformations, and error handling are all explicit in code rather than implicit in Claude's reasoning.",
+            "zh": "程序化工具调用让 Claude 通过代码而非逐个 API 往返来编排工具。Claude 不再一次请求一个工具、每个结果都回到上下文，而是写代码调用多个工具、处理其输出，并控制哪些信息真正进入上下文。循环、条件、数据变换与错误处理在代码里都是显式的，而不是隐含在 Claude 的推理中。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Consider a common business task: which team members exceeded their Q3 travel budget? You have three tools: get_team_members(department), get_expenses(user_id, quarter), and get_budget_by_level(level). Traditionally, you fetch 20 people, fetch their Q3 expenses (20 tool calls, each returning 50-100 line items), fetch budget limits by level, and all of it enters Claude's context: 2,000+ expense line items (50 KB+).",
+            "zh": "看一个常见业务任务：哪些团队成员的 Q3 差旅预算超了？你手上有三个工具：get_team_members(department)、get_expenses(user_id, quarter)、get_budget_by_level(level)。传统做法是拉取 20 人名单、逐人拉取 Q3 支出（20 次工具调用，每次返回 50-100 条明细）、再按职级拉预算上限，全部进入 Claude 上下文：2,000+ 条支出明细（50 KB+）。"
+          },
+          {
+            "type": "image",
+            "src": "assets/programmatic-tool-calling-flow.png",
+            "alt": "Programmatic tool calling flow",
+            "caption": "图：程序化工具调用流程——Claude 生成的编排脚本在沙箱内执行，中间结果由脚本消费，只有最终输出进入模型上下文。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Instead of each tool result returning to Claude, Claude writes a Python script that orchestrates the entire workflow. The script runs in the Code Execution tool (a sandboxed environment), pausing when it needs results from your tools. When you return tool results via the API, they're processed by the script rather than consumed by the model. The script continues executing, and Claude only sees the final output.",
+            "zh": "程序化工具调用下，Claude 写一段 Python 脚本编排整个流程。脚本运行在 Code Execution 工具（沙箱环境）里，需要工具结果时暂停；你通过 API 返回的工具结果由脚本处理，而不是被模型消费。脚本继续执行，Claude 只看最终输出。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Code example (python): team = await get_team_members(\"engineering\") levels = list(set(m[\"level\"] for m in team)) budget_results = await asyncio.gather(*[   get_budget_by_level(level) for level in levels ]) budgets = {level: budget for level, budget in zip(levels, budget_results)} expenses = await asyncio.gather(*[   get_expenses(m[\"id\"], \"Q3\") for m in team ]) exceeded = [] for member, exp in zip(team, expenses):   budget = budgets[member[\"level\"]]   total = sum(e[\"amount\"] for e in exp)   if total > budget[\"travel_limit\"]:     exceeded.append({       \"name\": member[\"name\"],       \"spent\": total,       \"limit\": budget[\"travel_limit\"]     }) print(json.dumps(exceeded))",
+            "zh": "代码示例（python）：team = await get_team_members(\"engineering\") levels = list(set(m[\"level\"] for m in team)) budget_results = await asyncio.gather(*[   get_budget_by_level(level) for level in levels ]) budgets = {level: budget for level, budget in zip(levels, budget_results)} expenses = await asyncio.gather(*[   get_expenses(m[\"id\"], \"Q3\") for m in team ]) exceeded = [] for member, exp in zip(team, expenses):   budget = budgets[member[\"level\"]]   total = sum(e[\"amount\"] for e in exp)   if total > budget[\"travel_limit\"]:     exceeded.append({       \"name\": member[\"name\"],       \"spent\": total,       \"limit\": budget[\"travel_limit\"]     }) print(json.dumps(exceeded))"
+          },
+          {
+            "type": "bilingual",
+            "en": "Claude's context receives only the final result: the two to three people who exceeded their budget. The 2,000+ line items, the intermediate sums, and the budget lookups do not affect Claude's context, reducing consumption from 200KB of raw expense data to just 1KB of results.",
+            "zh": "Claude 的上下文只收到最终结果：两到三个超预算的人。2,000+ 条明细、中间求和与预算查询都不再影响上下文，消耗从 200KB 原始支出数据降到 1KB 结果。"
+          },
+          {
+            "type": "bilingual",
+            "en": "The efficiency gains are substantial: token savings (average usage dropped from 43,588 to 27,297 tokens, a 37% reduction on complex research tasks), reduced latency (orchestrating 20+ tool calls in a single code block eliminates 19+ inference passes), and improved accuracy (internal knowledge retrieval improved from 25.6% to 28.5%; GIA benchmarks from 46.5% to 51.2%).",
+            "zh": "效率收益可观：token 节省（复杂研究任务平均使用量从 43,588 降到 27,297，减少 37%）；延迟下降（一个代码块编排 20+ 次工具调用，省去 19+ 轮模型推理）；准确率提升（内部知识检索从 25.6% 提到 28.5%，GIA 基准从 46.5% 提到 51.2%）。"
+          }
+        ]
+      },
+      {
+        "group": "PTC 工作机制 · How PTC works",
+        "rows": [
+          {
+            "type": "bilingual",
+            "en": "Step 1: Mark tools as callable from code. Add code_execution to tools, and set allowed_callers to opt-in tools for programmatic execution. The API converts these tool definitions into Python functions that Claude can call.",
+            "zh": "第 1 步：把工具标记为可从代码调用。在 tools 中加入 code_execution，并为目标工具设置 allowed_callers 加入程序化执行的白名单。API 会把这些工具定义转成 Claude 可调用的 Python 函数。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Code example (json): {  \"tools\": [   {\"type\": \"code_execution_20250825\", \"name\": \"code_execution\"},   {    \"name\": \"get_team_members\",    \"description\": \"Get all members of a department...\",    \"input_schema\": {...},    \"allowed_callers\": [\"code_execution_20250825\"]   }  ] }",
+            "zh": "代码示例（json）：{  \"tools\": [   {\"type\": \"code_execution_20250825\", \"name\": \"code_execution\"},   {    \"name\": \"get_team_members\",    \"description\": \"Get all members of a department...\",    \"input_schema\": {...},    \"allowed_callers\": [\"code_execution_20250825\"]   }  ] }"
+          },
+          {
+            "type": "bilingual",
+            "en": "Step 2: Claude writes orchestration code. Instead of requesting tools one at a time, Claude generates Python code sent as a server_tool_use block for code_execution.",
+            "zh": "第 2 步：Claude 写编排代码。它不再逐个请求工具，而是生成 Python 代码，以 code_execution 的 server_tool_use 消息块发出。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Step 3: Tools execute without hitting Claude's context. When the code calls get_expenses(), you receive a tool request with a caller field identifying the code execution context. You provide the result, which is processed in the Code Execution environment rather than Claude's context. This request-response cycle repeats for each tool call in the code.",
+            "zh": "第 3 步：工具执行但不触及 Claude 上下文。代码调用 get_expenses() 时，你会收到带 caller 字段的工具请求，标识它来自哪个代码执行上下文。你返回结果，结果在 Code Execution 环境里处理而不是进 Claude 上下文。这个请求-响应循环对代码中的每次工具调用重复。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Step 4: Only final output enters context. When the code finishes running, only the results of the code are returned to Claude (a code_execution_tool_result with stdout). This is all Claude sees, not the 2,000+ expense line items processed along the way.",
+            "zh": "第 4 步：只有最终输出进入上下文。代码执行完，只有代码结果（带 stdout 的 code_execution_tool_result）返回给 Claude。Claude 看到的就是这些，而不是沿途处理的 2,000+ 条支出明细。"
+          }
+        ]
+      },
+      {
+        "group": "何时使用 PTC · When to use PTC",
+        "rows": [
+          {
+            "type": "bilingual",
+            "en": "Programmatic Tool Calling adds a code execution step to your workflow. This extra overhead pays off when the token savings, latency improvements, and accuracy gains are substantial. Most beneficial when processing large datasets where you only need aggregates or summaries, running multi-step workflows with three or more dependent tool calls, filtering, sorting, or transforming tool results before Claude sees them, handling tasks where intermediate data shouldn't influence Claude's reasoning, or running parallel operations across many items. Less beneficial for simple single-tool invocations, tasks where Claude should see and reason about all intermediate results, or quick lookups with small responses.",
+            "zh": "程序化工具调用给工作流增加了一个代码执行环节。只有当 token 节省、延迟改善与准确率提升足够大时，这份额外开销才划算。最适用：只需聚合或摘要的大数据集处理、三个以上有依赖关系的多步工作流、在 Claude 看到之前对工具结果做过滤排序变换、中间数据不应影响 Claude 推理的任务、跨大量条目并行操作（如检查 50 个端点）；不适用：简单的单工具调用、Claude 需要看到并推理所有中间结果的任务、响应很小的快速查询。"
+          }
+        ]
+      },
+      {
+        "group": "Tool Use Examples · 工具使用示例",
+        "rows": [
+          {
+            "type": "bilingual",
+            "en": "JSON Schema excels at defining structure — types, required fields, allowed enums — but it can't express usage patterns: when to include optional parameters, which combinations make sense, or what conventions your API expects. The schema defines what's valid, but leaves critical questions unanswered: format ambiguity (should due_date use 2024-11-06, Nov 6 2024, or 2024-11-06T00:00:00Z?), ID conventions, nested structure usage, and parameter correlations. These ambiguities can lead to malformed tool calls and inconsistent parameter usage.",
+            "zh": "JSON Schema 擅长定义结构——类型、必填字段、允许的枚举——但表达不了使用模式：何时带可选参数、哪些组合合理、你的 API 有什么约定。schema 定义了什么是合法的，却回答不了关键问题：格式歧义（due_date 用 2024-11-06、Nov 6, 2024 还是 2024-11-06T00:00:00Z？）、ID 约定、嵌套结构何时填、参数间关联。这些歧义会导致畸形工具调用与不一致的参数使用。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Code example (json): {  \"name\": \"create_ticket\",  \"input_schema\": { /* properties: title, priority, labels, reporter, due_date, escalation */ },  \"input_examples\": [   {    \"title\": \"Login page returns 500 error\",    \"priority\": \"critical\",    \"labels\": [\"bug\", \"authentication\", \"production\"],    \"reporter\": {\"id\": \"USR-12345\", \"name\": \"Jane Smith\", \"contact\": {\"email\": \"jane@acme.com\", \"phone\": \"+1-555-0123\"}},    \"due_date\": \"2024-11-06\",    \"escalation\": {\"level\": 2, \"notify_manager\": true, \"sla_hours\": 4}   },   {\"title\": \"Add dark mode support\", \"labels\": [\"feature-request\", \"ui\"], \"reporter\": {\"id\": \"USR-67890\", \"name\": \"Alex Chen\"}},   {\"title\": \"Update API documentation\"}  ] }",
+            "zh": "代码示例（json）：{  \"name\": \"create_ticket\",  \"input_schema\": { /* properties: title, priority, labels, reporter, due_date, escalation */ },  \"input_examples\": [   {    \"title\": \"Login page returns 500 error\",    \"priority\": \"critical\",    \"labels\": [\"bug\", \"authentication\", \"production\"],    \"reporter\": {\"id\": \"USR-12345\", \"name\": \"Jane Smith\", \"contact\": {\"email\": \"jane@acme.com\", \"phone\": \"+1-555-0123\"}},    \"due_date\": \"2024-11-06\",    \"escalation\": {\"level\": 2, \"notify_manager\": true, \"sla_hours\": 4}   },   {\"title\": \"Add dark mode support\", \"labels\": [\"feature-request\", \"ui\"], \"reporter\": {\"id\": \"USR-67890\", \"name\": \"Alex Chen\"}},   {\"title\": \"Update API documentation\"}  ] }"
+          },
+          {
+            "type": "bilingual",
+            "en": "From these three examples, Claude learns format conventions (dates use YYYY-MM-DD, user IDs follow USR-XXXXX, labels use kebab-case), nested structure patterns, and how optional parameters correlate: critical bugs carry full contact info plus tight-SLA escalation; feature requests have a reporter but no contact or escalation; internal tasks have a title only. In internal testing, tool use examples improved accuracy from 72% to 90% on complex parameter handling.",
+            "zh": "从这三条示例，Claude 学到格式约定（日期用 YYYY-MM-DD、用户 ID 形如 USR-XXXXX、标签用 kebab-case）、嵌套结构构造方式，以及可选参数的相关性：严重 bug 带完整联系人与紧 SLA 升级配置；功能请求有 reporter 但无 contact/escalation；内部任务只带标题。内部测试中，工具使用示例把复杂参数处理的准确率从 72% 提升到 90%。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Tool Use Examples add tokens to your tool definitions, so they're most valuable when accuracy improvements outweigh the additional cost. Most beneficial for complex nested structures where valid JSON doesn't imply correct usage, tools with many optional parameters, APIs with domain-specific conventions not captured in schemas, and similar tools where examples clarify which one to use. Less beneficial for simple single-parameter tools, standard formats like URLs or emails, or validation concerns better handled by JSON Schema constraints.",
+            "zh": "Tool Use Examples 会增加工具定义的 token，因此只在准确率提升大于额外成本时最有价值。最适用：复杂嵌套结构（合法 JSON 不等于正确用法）、可选参数多的工具、schema 未覆盖领域约定的 API、以及示例能帮你区分同名相似工具的场景；不适用：用法显而易见的单参数简单工具、URL 或邮箱这类标准格式、或更适合用 JSON Schema 约束处理校验的问题。"
+          }
+        ]
+      },
+      {
+        "group": "最佳实践 · Best practices",
+        "rows": [
+          {
+            "type": "bilingual",
+            "en": "Building agents that take real-world actions means handling scale, complexity, and precision simultaneously. These three features work together to solve different bottlenecks in tool use workflows. Layer features strategically: start with your biggest bottleneck — context bloat from tool definitions (Tool Search Tool), large intermediate results polluting context (Programmatic Tool Calling), or parameter errors and malformed calls (Tool Use Examples) — then layer additional features as needed.",
+            "zh": "构建会执行真实世界动作的 Agent，意味着同时处理规模、复杂度与精度。三项能力协同解决工具使用流程中不同瓶颈。策略性地分层使用：从最大瓶颈切入——工具定义导致上下文膨胀（Tool Search Tool）、大块中间结果污染上下文（Programmatic Tool Calling）、参数错误与畸形调用（Tool Use Examples），再按需叠加其余能力。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Tool search matches against names and descriptions, so clear, descriptive definitions improve discovery accuracy. Add system prompt guidance so Claude knows what's available, and keep your three to five most-used tools always loaded, deferring the rest.",
+            "zh": "工具搜索按名称与描述匹配，清晰、有描述性的定义能提升发现准确率。在系统提示中告诉 Claude 有哪些工具可用，并把最常用的三五个工具保持常载，其余全部 defer。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Code example (json): // Good {  \"name\": \"search_customer_orders\",  \"description\": \"Search for customer orders by date range, status, or total amount. Returns order details including items, shipping, and payment info.\" } // Bad {  \"name\": \"query_db_orders\",  \"description\": \"Execute order query\" }",
+            "zh": "代码示例（json）：// Good {  \"name\": \"search_customer_orders\",  \"description\": \"Search for customer orders by date range, status, or total amount. Returns order details including items, shipping, and payment info.\" } // Bad {  \"name\": \"query_db_orders\",  \"description\": \"Execute order query\" }"
+          },
+          {
+            "type": "bilingual",
+            "en": "Since Claude writes code to parse tool outputs, document return formats clearly. Opt-in programmatic orchestration for tools that can run in parallel (independent operations) and operations safe to retry (idempotent).",
+            "zh": "既然 Claude 要写代码解析工具输出，就把返回格式写清楚（字段名、类型、取值范围）。适合作为程序化编排对象的是可并行运行的工具（相互独立的操作）与可安全重试的操作（幂等）。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Craft examples for behavioral clarity: use realistic data (real city names, plausible prices, not 'string' or 'value'), show variety with minimal, partial, and full specification patterns, keep to 1-5 examples per tool, and focus on ambiguity — only add examples where correct usage isn't obvious from the schema.",
+            "zh": "为行为清晰度设计示例：用真实数据（真实城市名、合理价格，而非 string 或 value 占位符），展示极简、部分、完整三种规格模式的多样性，每个工具 1-5 条，并聚焦歧义——只在 schema 看不出正确用法的地方才加示例。"
+          }
+        ]
+      },
+      {
+        "group": "上手指南 · Getting started",
+        "rows": [
+          {
+            "type": "bilingual",
+            "en": "These features are available in beta. To enable them, add the beta header advanced-tool-use-2025-11-20 and include the tools you need, along with defer_loading, allowed_callers, and input_examples where applicable.",
+            "zh": "这些能力目前处于 beta。启用方式为加上 beta 头部 advanced-tool-use-2025-11-20，并按需带上相关工具与 defer_loading、allowed_callers、input_examples 字段。"
+          },
+          {
+            "type": "bilingual",
+            "en": "Code example (python): client.beta.messages.create(   betas=[\"advanced-tool-use-2025-11-20\"],   model=\"claude-sonnet-4-5-20250929\",   max_tokens=4096,   tools=[     {\"type\": \"tool_search_tool_regex_20251119\", \"name\": \"tool_search_tool_regex\"},     {\"type\": \"code_execution_20250825\", \"name\": \"code_execution\"},     # your tools with defer_loading, allowed_callers, and input_examples   ] )",
+            "zh": "代码示例（python）：client.beta.messages.create(   betas=[\"advanced-tool-use-2025-11-20\"],   model=\"claude-sonnet-4-5-20250929\",   max_tokens=4096,   tools=[     {\"type\": \"tool_search_tool_regex_20251119\", \"name\": \"tool_search_tool_regex\"},     {\"type\": \"code_execution_20250825\", \"name\": \"code_execution\"},     # your tools with defer_loading, allowed_callers, and input_examples   ] )"
+          },
+          {
+            "type": "bilingual",
+            "en": "These features move tool use from simple function calling toward intelligent orchestration. As agents tackle more complex workflows spanning dozens of tools and large datasets, dynamic discovery, efficient execution, and reliable invocation become foundational. We're excited to see what you build.",
+            "zh": "这些能力把工具使用从简单的函数调用推向智能编排。当 Agent 处理横跨数十个工具与大数据集的复杂工作流时，动态发现、高效执行与可靠调用将成为基础设施。我们期待看到你们用它们构建什么。"
+          }
+        ]
+      },
+      {
+        "group": "致谢 · Acknowledgments",
+        "rows": [
+          {
+            "type": "bilingual",
+            "en": "Written by Bin Wu, with contributions from Adam Jones, Artur Renault, Henry Tay, Jake Noble, Noah Picard, Sam Jiang, and the Claude Developer Platform team. This work builds on foundational research by Chris Gorgolewski, Daniel Jiang, Jeremy Fox and Mike Lambert, and draws inspiration from across the AI ecosystem, including Joel Pobar's LLMVM, Cloudflare's Code Mode and Code Execution as MCP.",
+            "zh": "本文由 Bin Wu 撰写，Adam Jones、Artur Renault、Henry Tay、Jake Noble、Noah Picard、Sam Jiang 与 Claude 开发者平台团队参与贡献。工作建立在 Chris Gorgolewski、Daniel Jiang、Jeremy Fox 与 Mike Lambert 的基础研究之上，并受 AI 生态启发，包括 Joel Pobar 的 LLMVM、Cloudflare 的 Code Mode 与 Code Execution as MCP。"
+          }
+        ]
+      }
+    ]
+  },
+  "footer": {
+    "sourceUrl": "https://www.anthropic.com/research/advanced-tool-use",
+    "sourceText": "Introducing advanced tool use on the Claude Developer Platform"
+  },
+  "glossary": {
+    "groupDesc": {
+      "B1": "入门进阶 · 通用高频词",
+      "B2": "中级 · 工程与产品语境常用",
+      "C1": "高级 · 抽象论证与机制描述词汇",
+      "C2": "精通 · 高阶表达与隐喻用法",
+      "术语": "文章相关专有名词 · Agent 工具使用 / MCP"
+    },
+    "dict": {
+      "seamlessly": {
+        "w": "seamlessly",
+        "ipa": "/ˈsiːməsli/",
+        "pos": "adv.",
+        "level": "B2",
+        "def": "无缝地；衔接自然、无可见断裂地。",
+        "eg": "Models work seamlessly across hundreds or thousands of tools.",
+        "egzh": "模型在成百上千个工具之间无缝协作。"
+      },
+      "orchestration": {
+        "w": "orchestration",
+        "ipa": "/ɔːrkɪˈstreɪʃn/",
+        "pos": "n.",
+        "level": "C1",
+        "def": "编排；把多个步骤或组件组织成协调流程的能力。",
+        "eg": "Code is a natural fit for orchestration logic, such as loops, conditionals, and data transformations.",
+        "egzh": "代码天然是编排逻辑（循环、条件、数据变换）的载体。"
+      },
+      "inference": {
+        "w": "inference",
+        "ipa": "/ˈɪnfərəns/",
+        "pos": "n.",
+        "level": "B2",
+        "def": "推理；在 LLM 语境下指一次模型前向计算。",
+        "eg": "Each invocation requires a full inference pass.",
+        "egzh": "每次工具调用都要经过一轮完整模型推理。"
+      },
+      "aggregate": {
+        "w": "aggregate",
+        "ipa": "/ˈæɡrɪɡət/",
+        "pos": "n.",
+        "level": "B2",
+        "def": "聚合；汇总统计后的总量或均值。",
+        "eg": "Processing large datasets where you only need aggregates or summaries.",
+        "egzh": "处理只需聚合或摘要的大数据集。"
+      },
+      "conventions": {
+        "w": "conventions",
+        "ipa": "/kənˈvenʃnz/",
+        "pos": "n.",
+        "level": "B2",
+        "def": "约定；一组领域或 API 的惯用规则。",
+        "eg": "JSON schemas can't express what conventions your API expects.",
+        "egzh": "JSON schema 无法表达你的 API 期望哪些约定。"
+      },
+      "overhead": {
+        "w": "overhead",
+        "ipa": "/ˈoʊvərhed/",
+        "pos": "n.",
+        "level": "B2",
+        "def": "开销；流程中不直接产出结果的额外成本。",
+        "eg": "You're quickly approaching 100K+ token overhead.",
+        "egzh": "token 开销很快逼近 100K+。"
+      },
+      "defer_loading": {
+        "w": "defer_loading",
+        "ipa": "",
+        "pos": "术语",
+        "level": "术语",
+        "def": "工具定义字段；标记为 true 的工具不进入初始上下文，等被检索命中后才展开。",
+        "eg": "Mark tools with defer_loading: true to make them discoverable on-demand.",
+        "egzh": "用 defer_loading: true 标记工具，使其可被按需发现。"
+      },
+      "prompt caching": {
+        "w": "prompt caching",
+        "ipa": "",
+        "pos": "术语",
+        "level": "术语",
+        "def": "提示缓存；把不变的系统提示与工具定义缓存起来，降低重复调用的成本。",
+        "eg": "Tool Search Tool doesn't break prompt caching because deferred tools are excluded from the initial prompt.",
+        "egzh": "Tool Search Tool 不会破坏提示缓存，因为被 defer 的工具不在初始提示里。"
+      },
+      "BM25": {
+        "w": "BM25",
+        "ipa": "",
+        "pos": "术语",
+        "level": "术语",
+        "def": "经典信息检索打分函数，基于词频（TF-IDF 变体）；文中平台提供基于 BM25 的检索工具。",
+        "eg": "The platform provides regex-based and BM25-based search tools out of the box.",
+        "egzh": "平台开箱提供基于正则与基于 BM25 的检索工具。"
+      },
+      "sandboxed": {
+        "w": "sandboxed",
+        "ipa": "/ˈsænbɑːkst/",
+        "pos": "adj.",
+        "level": "B2",
+        "def": "沙箱化的；在隔离受限环境中运行。",
+        "eg": "The script runs in the Code Execution tool (a sandboxed environment).",
+        "egzh": "脚本运行在 Code Execution 工具（沙箱环境）里。"
+      },
+      "exceeded": {
+        "w": "exceeded",
+        "ipa": "/ɪkˈsiːdɪd/",
+        "pos": "v.",
+        "level": "B2",
+        "def": "超出（限额、预算等）。",
+        "eg": "Which team members exceeded their Q3 travel budget?",
+        "egzh": "哪些团队成员的 Q3 差旅预算超了？"
+      },
+      "idempotent": {
+        "w": "idempotent",
+        "ipa": "/ˌaɪdˈmpɒtənt/",
+        "pos": "adj.",
+        "level": "C1",
+        "def": "幂等的；重复执行不产生额外副作用，因此可安全重试。",
+        "eg": "Opt-in programmatic orchestration for operations safe to retry (idempotent).",
+        "egzh": "可安全重试的操作（幂等）适合加入程序化编排。"
+      },
+      "ambiguity": {
+        "w": "ambiguity",
+        "ipa": "/ˌæmbɪˈɡjuːəti/",
+        "pos": "n.",
+        "level": "C1",
+        "def": "歧义；同一写法可被理解成多个含义。",
+        "eg": "Should due_date use 2024-11-06, Nov 6 2024, or 2024-11-06T00:00:00Z? These ambiguities can lead to malformed tool calls.",
+        "egzh": "due_date 到底用哪种格式？这些歧义会导致畸形工具调用。"
+      },
+      "malformed": {
+        "w": "malformed",
+        "ipa": "/ˈmælfɔːmd/",
+        "pos": "adj.",
+        "level": "C1",
+        "def": "格式不正确的、畸形的。",
+        "eg": "These ambiguities can lead to malformed tool calls and inconsistent parameter usage.",
+        "egzh": "这些歧义会导致畸形工具调用与不一致的参数使用。"
+      },
+      "kebab-case": {
+        "w": "kebab-case",
+        "ipa": "",
+        "pos": "术语",
+        "level": "术语",
+        "def": "用连字符连接的小写单词写法，如 feature-request。",
+        "eg": "Labels use kebab-case.",
+        "egzh": "标签使用 kebab-case 写法。"
+      },
+      "trade-offs": {
+        "w": "trade-offs",
+        "ipa": "/ˈtreɪdɒfs/",
+        "pos": "n.",
+        "level": "B2",
+        "def": "取舍；在两个都想要的东西之间互相交换。",
+        "eg": "Enabling the Tool Search Tool involves trade-offs.",
+        "egzh": "启用 Tool Search Tool 存在取舍。"
+      },
+      "latency": {
+        "w": "latency",
+        "ipa": "/ˈleɪtənsi/",
+        "pos": "n.",
+        "level": "B2",
+        "def": "延迟；从请求到响应的等待时间。",
+        "eg": "It delivers the best ROI when the context savings and accuracy improvements outweigh additional latency.",
+        "egzh": "当上下文节省与准确率提升大于新增延迟时，它的回报最高。"
+      },
+      "bottleneck": {
+        "w": "bottleneck",
+        "ipa": "/ˈbɒtlneʊk/",
+        "pos": "n.",
+        "level": "B2",
+        "def": "瓶颈；流程中限制整体效率的环节。",
+        "eg": "Start with your biggest bottleneck.",
+        "egzh": "从最大的瓶颈切入。"
+      },
+      "aggregates": {
+        "w": "aggregates",
+        "ipa": "/ˈæɡrɪɡətsez/",
+        "pos": "n.",
+        "level": "C1",
+        "def": "聚合结果；对明细数据求和、计数后的汇总值。",
+        "eg": "Processing large datasets where you only need aggregates or summaries.",
+        "egzh": "处理只需聚合或摘要的大数据集。"
+      },
+      "retrieval": {
+        "w": "retrieval",
+        "ipa": "/rɪˈtriːvl/",
+        "pos": "n.",
+        "level": "B2",
+        "def": "检索；从大量数据中找出相关信息。",
+        "eg": "Internal knowledge retrieval improved from 25.6% to 28.5%.",
+        "egzh": "内部知识检索准确率从 25.6% 提到 28.5%。"
+      },
+      "opt-in": {
+        "w": "opt-in",
+        "ipa": "",
+        "pos": "adj.",
+        "level": "B2",
+        "def": "选择性加入的；需要显式声明才启用。",
+        "eg": "Set allowed_callers to opt-in tools for programmatic execution.",
+        "egzh": "用 allowed_callers 让工具选择性加入程序化执行。"
+      },
+      "reliable": {
+        "w": "reliable",
+        "ipa": "/rɪˈlaɪəbl/",
+        "pos": "adj.",
+        "level": "B1",
+        "def": "可靠的；表现稳定可依赖的。",
+        "eg": "Reliable invocation becomes foundational for complex agent workflows.",
+        "egzh": "可靠调用成为复杂 Agent 工作流的基础。"
+      },
+      "foundational": {
+        "w": "foundational",
+        "ipa": "/faʊnˈdeɪʃənl/",
+        "pos": "adj.",
+        "level": "C1",
+        "def": "基础性的；构成后续能力前提的。",
+        "eg": "Dynamic discovery, efficient execution, and reliable invocation become foundational.",
+        "egzh": "动态发现、高效执行与可靠调用将成为基础设施。"
+      },
+      "MCP": {
+        "w": "MCP",
+        "ipa": "",
+        "pos": "术语",
+        "level": "术语",
+        "def": "Model Context Protocol，模型上下文协议；Anthropic 提出的让模型连接外部工具与数据源的开放协议。",
+        "eg": "An operations coordinator that connects Slack, GitHub, and dozens of MCP servers simultaneously.",
+        "egzh": "运营协调器同时连接 Slack、GitHub 和几十个 MCP 服务器。"
+      },
+      "Code Execution": {
+        "w": "Code Execution",
+        "ipa": "",
+        "pos": "术语",
+        "level": "术语",
+        "def": "Claude 平台的沙箱代码执行工具，程序化工具调用的运行环境。",
+        "eg": "The script runs in the Code Execution tool (a sandboxed environment).",
+        "egzh": "脚本运行在 Code Execution 工具（沙箱环境）里。"
+      },
+      "allowed_callers": {
+        "w": "allowed_callers",
+        "ipa": "",
+        "pos": "术语",
+        "level": "术语",
+        "def": "工具定义字段；声明哪些调用方（如 code_execution）可以从代码中调用该工具。",
+        "eg": "Set allowed_callers to opt-in tools for programmatic execution.",
+        "egzh": "用 allowed_callers 让工具选择性加入程序化执行。"
+      },
+      "input_examples": {
+        "w": "input_examples",
+        "ipa": "",
+        "pos": "术语",
+        "level": "术语",
+        "def": "工具定义字段；直接在工具定义中附上调用示例，让模型从示例学习用法约定。",
+        "eg": "Tool Use Examples let you provide sample tool calls directly in your tool definitions.",
+        "egzh": "工具使用示例让你直接在工具定义里附上调用示例。"
+      },
+      "polluting": {
+        "w": "polluting",
+        "ipa": "/ˈpʒuːlɪtɪŋ/",
+        "pos": "adj.",
+        "level": "B2",
+        "def": "污染着的；正在造成上下文侵占的。",
+        "eg": "Large intermediate results polluting context point to Programmatic Tool Calling.",
+        "egzh": "大块中间结果正在污染上下文时，指向 Programmatic Tool Calling。"
+      },
+      "round-trips": {
+        "w": "round-trips",
+        "ipa": "/raʊnd trɪp/",
+        "pos": "n.",
+        "level": "B2",
+        "def": "往返；从模型发出请求并拿到结果的一次来回。",
+        "eg": "Programmatic Tool Calling orchestrates tools through code rather than through individual API round-trips.",
+        "egzh": "程序化工具调用让 Claude 通过代码而非逐个 API 往返来编排工具。"
+      }
+    },
+    "autowrap": [
+      [
+        "\\bseamlessly\\b",
+        "i",
+        "seamlessly"
+      ],
+      [
+        "\\borderchestration\\b",
+        "i",
+        "orchestration"
+      ],
+      [
+        "\\binferences?\\b",
+        "i",
+        "inference"
+      ],
+      [
+        "\\bconventions?\\b",
+        "i",
+        "conventions"
+      ],
+      [
+        "\\boverhead\\b",
+        "i",
+        "overhead"
+      ],
+      [
+        "defer_loading",
+        "i",
+        "defer_loading"
+      ],
+      [
+        "\\bprompt caching\\b",
+        "i",
+        "prompt caching"
+      ],
+      [
+        "\\bBM25\\b",
+        "i",
+        "BM25"
+      ],
+      [
+        "\\bpolluting\\b",
+        "i",
+        "polluting"
+      ],
+      [
+        "\\bsandboxed\\b",
+        "i",
+        "sandboxed"
+      ],
+      [
+        "\\bround-trips?\\b",
+        "i",
+        "round-trips"
+      ],
+      [
+        "\\bexceeds?\\b|\\bexceeded\\b",
+        "i",
+        "exceeded"
+      ],
+      [
+        "\\bidempotent\\b",
+        "i",
+        "idempotent"
+      ],
+      [
+        "\\bambiguities?\\b",
+        "i",
+        "ambiguity"
+      ],
+      [
+        "\\bmalformed\\b",
+        "i",
+        "malformed"
+      ],
+      [
+        "kebab-case",
+        "i",
+        "kebab-case"
+      ],
+      [
+        "\\btrade-offs?\\b",
+        "i",
+        "trade-offs"
+      ],
+      [
+        "\\blatenc(?:y|ies)\\b",
+        "i",
+        "latency"
+      ],
+      [
+        "\\bbottlenecks?\\b",
+        "i",
+        "bottleneck"
+      ],
+      [
+        "\\baggregates?\\b",
+        "i",
+        "aggregates"
+      ],
+      [
+        "\\bretrieval\\b",
+        "i",
+        "retrieval"
+      ],
+      [
+        "\\bopt-in\\b",
+        "i",
+        "opt-in"
+      ],
+      [
+        "\\breliable\\b",
+        "i",
+        "reliable"
+      ],
+      [
+        "\\bfoundational\\b",
+        "i",
+        "foundational"
+      ],
+      [
+        "\\bMCP\\b",
+        "i",
+        "MCP"
+      ],
+      [
+        "\\bCode Execution\\b",
+        "i",
+        "Code Execution"
+      ],
+      [
+        "allowed_callers",
+        "i",
+        "allowed_callers"
+      ],
+      [
+        "input_examples",
+        "i",
+        "input_examples"
+      ]
+    ]
+  }
+}

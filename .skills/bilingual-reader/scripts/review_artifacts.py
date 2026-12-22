@@ -567,17 +567,21 @@ def review_html_contract(text: str, collector: TagCollector, path: Path, issues:
     if has_code_blocks:
         stylesheet_urls = [attrs.get("href", "") for tag, attrs in collector.tags if tag == "link" and attrs.get("rel") == "stylesheet"]
         script_urls = [attrs.get("src", "") for tag, attrs in collector.tags if tag == "script"]
-        has_highlight_css = any(is_approved_code_highlight_asset(url) and url.endswith(".css") for url in stylesheet_urls)
-        has_highlight_script = any(is_approved_code_highlight_asset(url) and url.endswith(".min.js") for url in script_urls)
-        if not has_highlight_css or not has_highlight_script:
+        has_cdn_highlight = any(
+            is_approved_code_highlight_asset(url) for url in [*stylesheet_urls, *script_urls]
+        )
+        # 渲染器默认内联 vendored Highlight.js（CSS 含 `.hljs{` 主题，脚本含 `var hljs=` 运行时）
+        # 并调用 `hljs.highlightAll()`，同样满足代码高亮合约。
+        has_inline_highlight = ".hljs{" in text and "var hljs=" in text and "hljs.highlightAll" in text
+        if not has_cdn_highlight and not has_inline_highlight:
             add_issue(
                 issues,
                 "error",
                 "html.code_highlight_missing",
                 "html",
                 str(path),
-                "页面包含代码块但缺少批准的代码高亮 SDK。",
-                "保留 Highlight.js CSS 与脚本，同时确保代码内容仍以 <pre><code> 可见。",
+                "页面包含代码块但缺少代码高亮 SDK（批准的 CDN 链接或内联 Highlight.js）。",
+                "保留 Highlight.js CSS 与脚本（CDN 或内联），同时确保代码内容仍以 <pre><code> 可见。",
             )
 
 

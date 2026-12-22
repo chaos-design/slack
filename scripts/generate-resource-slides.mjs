@@ -349,6 +349,68 @@ const resourceRules = {
     ],
     theme: darkTheme("#050d18", "#0a1729", "#e6f4ff", "#8fb4cf", "#38bdf8", "#f59e0b"),
   },
+  11: {
+    profile: "tool-orchestration-matrix",
+    preset: "Tool Ops Console",
+    className: "theme-electric",
+    eyebrow: "Claude Developer Platform · Tool Use",
+    title: "让 Claude 在成百上千个工具之间协作",
+    subtitle:
+      "工具多了，工具定义与中间结果会吃光上下文。三大能力分别治「发现」「执行」「调用」：Tool Search Tool 按需检索工具、Programmatic Tool Calling 用代码编排执行、Tool Use Examples 用示例约定格式。",
+    thesis: "上下文预算决定工具使用方式：先省工具定义与中间结果这两笔 token 开销。",
+    agenda: [
+      "为什么升级",
+      "工具搜索",
+      "程序化调用",
+      "工具示例",
+      "三项叠加",
+      "落地清单",
+      "快速上手",
+    ],
+    agendaDescriptions: [
+      "Agent 要跨数百工具协作，但工具定义与中间结果会吃光上下文，50K+ token 起步。",
+      "defer_loading 让工具可检索不可默认加载，一次只展开 3-5 个相关工具。",
+      "Claude 写代码在沙箱并发调工具，中间结果由代码消费，只最终结果进上下文。",
+      "input_examples 传递格式约定与参数组合模式，弥补 JSON schema 的表达空白。",
+      "三项能力按「发现 / 执行 / 调用」分环节叠加，先治最大的瓶颈。",
+      "清晰的工具命名与文档化返回格式提升命中，示例用真实数据。",
+      "beta 头部 advanced-tool-use-2025-11-20，按需开启三项能力。",
+    ],
+    sectionIndexes: [0, 1, 2, 3, 4, 5, 6],
+    imageIndexes: [0, 1, 2, 3],
+    visualPlacements: [
+      { asset: 1, after: 0, title: "高级工具使用演示" },
+      { asset: 2, after: 1, title: "Tool Search Tool：按需发现工具" },
+      { asset: 3, after: 2, title: "Programmatic Tool Calling：代码编排执行" },
+    ],
+    leadVisualTitle: "高级工具使用：三大能力总览",
+    closingTitle: "先治最大的上下文瓶颈",
+    closingLead:
+      "把工具定义、中间结果、参数约定这三笔 token 开销，分别交给检索、代码执行与示例来省；按瓶颈选型，先解决吃掉上下文最多的那一个。",
+    visualNarratives: [
+      {
+        caption: "三大能力总览",
+        explanation:
+          "这张总览图对应文章主线：Tool Search Tool 治「发现」、Programmatic Tool Calling 治「执行」、Tool Use Examples 治「调用」，三者共同压低上下文开销。",
+      },
+      {
+        caption: "工具使用演示",
+        explanation:
+          "演示动画展示三大能力如何串起一次多工具任务：先检索相关工具，再用代码并发执行，最后按示例约定解析返回，把中间结果挡在上下文之外。",
+      },
+      {
+        caption: "Tool Search Tool 按需发现",
+        explanation:
+          "defer_loading 让工具描述保持可检索但不默认载入上下文，运行时只展开与当前任务相关的少数工具，把 50K+ token 的工具定义开销压到个位数工具。",
+      },
+      {
+        caption: "Programmatic Tool Calling 编排",
+        explanation:
+          "Claude 写代码在沙箱内并发调用多个工具，中间结果由代码消费，只有最终答案回到模型上下文，消除逐次 API 往返。",
+      },
+    ],
+    theme: darkTheme("#04101a", "#0a1e2e", "#dcefff", "#8fb4cf", "#38bdf8", "#f59e0b"),
+  },
   10: {
     profile: "harness-terminal-teardown",
     preset: "Terminal Green",
@@ -547,6 +609,71 @@ const slideRules = {
       },
     ],
     theme: darkTheme("#050d18", "#0a1729", "#e6f4ff", "#8fb4cf", "#38bdf8", "#f59e0b"),
+  },
+  "11/introducing-contextual-retrieval": {
+    profile: "retrieval-context-ladder",
+    preset: "Graphite Retrieval",
+    className: "theme-swiss",
+    eyebrow: "Anthropic Research · RAG",
+    title: "把文档级上下文加回每个块",
+    subtitle:
+      "传统 RAG 在切块时丢掉了文档级上下文，导致检索失败。Contextual Retrieval 在嵌入与 BM25 索引前，为每个块前置一段 LLM 生成的文档级解释，把 top-20 检索失败率降 49%，叠加 reranking 再降 67%。",
+    thesis: "检索失败的根因是切块摧毁了文档级上下文；把上下文加回每个块前是成本最低的修复点。",
+    agenda: [
+      "知识增强背景",
+      "长 prompt 边界",
+      "RAG 基础",
+      "上下文困境",
+      "前置上下文",
+      "批量生成",
+      "成本控制",
+      "四类验证",
+      "Reranking",
+    ],
+    agendaDescriptions: [
+      "场景化 AI 需要私有背景知识，传统 RAG 编码时丢上下文导致检索失败。",
+      "知识库小于 200K token 可整段塞进 prompt，配 prompt caching 更快更省。",
+      "切块 + 嵌入 + 向量库是主流；BM25 词法匹配补足嵌入的精确匹配短板。",
+      "嵌入强于语义却漏精确匹配，块一旦离了文档就丢失上下文。",
+      "每个块前置 LLM 生成的 50-100 token 文档级上下文，再嵌入并建 BM25 索引。",
+      "用 Claude 批量生成上下文化块，参考文档只进缓存一次。",
+      "prompt caching 让一次性成本压到 $1.02/百万文档 token，不随调用次数增长。",
+      "4 类知识域验证：嵌入 -35%，叠加上下文 BM25 -49%（5.7%→2.9%）。",
+      "top-150 初筛再 rerank 取 top-20，失败率降到 1.9%（-67%）。",
+    ],
+    sectionIndexes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    imageIndexes: [0, 1, 2, 3, 4, 5],
+    visualPlacements: [
+      { asset: 1, after: 4, title: "Contextual Retrieval 预处理" },
+      { asset: 2, after: 7, title: "上下文 BM25 失败率降至 2.9%" },
+      { asset: 3, after: 9, title: "叠加 reranking 失败率降至 1.9%" },
+    ],
+    leadVisualTitle: "Contextual Retrieval：检索失败的修复路径",
+    closingTitle: "收益可叠加，成本可控",
+    closingLead:
+      "上下文嵌入、上下文 BM25、reranking 三级增益逐级叠加：5.7% → 3.7% → 2.9% → 1.9%；prompt caching 把一次性生成成本压到 $1.02/百万文档 token，是性价比最高的检索修复。",
+    visualNarratives: [
+      {
+        caption: "RAG + BM25 双路召回",
+        explanation:
+          "标准 RAG 用嵌入做语义召回，再配 BM25 做词法精确匹配。TF-IDF 度量词频权重是 BM25 的基础，两路互补才能覆盖语义与精确两类查询。",
+      },
+      {
+        caption: "Contextual Retrieval 预处理",
+        explanation:
+          "在切块后、嵌入前插入一步：为每个块生成 50-100 token 的文档级上下文并拼到块前，再嵌入建索引。这一步直接补回切块丢失的上下文。",
+      },
+      {
+        caption: "上下文 BM25 失败率降至 2.9%",
+        explanation: "上下文嵌入加上下文 BM25 后，top-20 检索失败率从 5.7% 降到 2.9%，降幅 49%。",
+      },
+      {
+        caption: "叠加 reranking 失败率降至 1.9%",
+        explanation:
+          "在 top-150 初筛上叠一层 rerank 取 top-20，失败率进一步降到 1.9%，累计降幅 67%。",
+      },
+    ],
+    theme: lightTheme("#f4f2ec", "#ece7dc", "#1a1a1a", "#5b5648", "#b5382f", "#2f5d62"),
   },
 };
 
@@ -1090,7 +1217,7 @@ function thesisSlide({ data, keyPoints, rule, sourceTitle, sourceUrl }) {
     <div class="text-panel bounded-copy">
       <p class="eyebrow reveal">${escapeHtml(rule.eyebrow)}</p>
       <h2 class="reveal">${escapeHtml(rule.thesis)}</h2>
-      <p class="lead reveal">${escapeHtml(data.summary?.lead ?? data.hero?.zh ?? rule.subtitle)}</p>
+      <p class="lead reveal">${richText(data.summary?.lead ?? data.hero?.zh ?? rule.subtitle)}</p>
     </div>
     <div class="bounded-panel evidence-panel reveal">
       <span class="panel-label">核心结构</span>
@@ -1141,7 +1268,7 @@ function summarySlide({ rule, summaryCards }) {
     <p class="eyebrow reveal">内容摘要</p>
     <h2 class="reveal">${escapeHtml(rule.thesis)}</h2>
     <div class="card-grid module-grid items-${cards.length}" data-count="${cards.length}">${cards
-      .map((card, index) => numberedCard(card.title, card.body, index + 1))
+      .map((card, index) => richCard(card.title, card.body, index + 1))
       .join("")}</div>
   </div>
 </section>`;
@@ -2068,7 +2195,7 @@ function visualSlide({ asset, index, title }) {
     <div class="text-panel bounded-copy">
       <p class="eyebrow reveal">结构图解 · ${String(index).padStart(2, "0")}</p>
       <h2 class="reveal">${escapeHtml(title)}</h2>
-      <p class="lead reveal">${escapeHtml(explanation)}</p>
+      <p class="lead reveal">${richText(explanation)}</p>
         ${/[\u3400-\u9fff]/.test(asset.heading || "") ? `<p class="source-note reveal">${escapeHtml(asset.heading)}</p>` : ""}
     </div>
   </div>
@@ -2081,7 +2208,7 @@ function closingSlide({ rule, sourceTitle, sourceUrl, studyMeta }) {
     <div class="text-panel bounded-copy">
       <p class="eyebrow reveal">结论</p>
       <h2 class="reveal">${escapeHtml(rule.closingTitle ?? rule.thesis)}</h2>
-      <p class="lead reveal">${escapeHtml(rule.closingLead ?? studyMeta.description)}</p>
+      <p class="lead reveal">${richText(rule.closingLead ?? studyMeta.description)}</p>
     </div>
     <div class="bounded-panel evidence-panel reveal">
       <span class="panel-label">原文</span>
@@ -2094,6 +2221,11 @@ function closingSlide({ rule, sourceTitle, sourceUrl, studyMeta }) {
 
 function numberedCard(title, body, index) {
   return `<article class="info-card reveal"><span class="card-index">${String(index).padStart(2, "0")}</span><h3>${escapeHtml(title)}</h3><p>${escapeHtml(body)}</p></article>`;
+}
+
+/** 卡片正文含 <b> 强调时用：保留 <b>/<strong>，其余转义。 */
+function richCard(title, body, index) {
+  return `<article class="info-card reveal"><span class="card-index">${String(index).padStart(2, "0")}</span><h3>${escapeHtml(title)}</h3><p>${richText(body)}</p></article>`;
 }
 
 function visualNarrativeTitle(section, asset) {
@@ -2212,6 +2344,11 @@ body { font-family: var(--font-body); }
 }
 .agenda-grid.items-5 .info-card { height: 100%; align-self: stretch; }
 .audit-grid { max-width: 1320px; }
+.info-card p b,
+.info-card p strong,
+.path-node p b,
+.path-node p strong,
+.source-row p b { color: var(--text-primary); font-weight: 700; }
 .info-card,
 .path-node,
 .term,
@@ -2544,12 +2681,19 @@ function escapeHtml(value) {
     .replaceAll("'", "&#x27;");
 }
 
+/** 安全富文本：先全量转义，再只还原 <b>/<strong> 强调标签，其余标签保持转义。 */
+function richText(value) {
+  return escapeHtml(value)
+    .replace(/&lt;(b|strong)&gt;/gi, "<$1>")
+    .replace(/&lt;\/(b|strong)&gt;/gi, "</$1>");
+}
+
 function escapeAttribute(value) {
   return escapeHtml(value).replaceAll("`", "&#x60;");
 }
 
 function formatSlideText(value) {
-  return escapeHtml(value)
+  return richText(value)
     .replace(/\n-\s*/g, "<br>• ")
     .replace(/\n/g, "<br>");
 }
