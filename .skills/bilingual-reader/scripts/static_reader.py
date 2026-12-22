@@ -668,7 +668,7 @@ def render_hero(data: dict[str, object], template_name: str) -> str:
         <div class="body">
           <h2>{escape(hero["title"])}</h2>
           <div class="abstract hero-brief">
-            <p class="zh">{escape(thesis)}</p>
+            <p class="zh">{rich_text(thesis)}</p>
           </div>
           <div class="article-tags">{tag_html}</div>
         </div>
@@ -679,7 +679,7 @@ def render_hero(data: dict[str, object], template_name: str) -> str:
           <div class="hero-main">
             <span class="badge">Close Reading Brief</span>
             <h2>{escape(hero["title"])}</h2>
-            <p class="hero-thesis">{escape(thesis)}</p>
+            <p class="hero-thesis">{rich_text(thesis)}</p>
             <div class="article-tags">{tag_html}</div>
           </div>
         </div>
