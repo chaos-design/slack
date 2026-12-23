@@ -48,6 +48,7 @@ FORBIDDEN_HTML_RE = re.compile(
     r"__DATA_JSON__|__THEME_JSON__|\b(?:DOC|TPL|DOM)\d+\b|fetch\s*\(|type=[\"']module[\"']",
     re.IGNORECASE,
 )
+ESCAPED_EMPHASIS_RE = re.compile(r"&lt;/?(?:b|strong)&gt;", re.IGNORECASE)
 APPROVED_CODE_HIGHLIGHT_ASSETS = {
     "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css",
     "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js",
@@ -538,6 +539,17 @@ def review_html(path: Path, issues: list[Issue]) -> str:
         add_issue(issues, "warning", "html.missing_doctype", "html", str(path), "HTML 缺少 DOCTYPE。", "补充 `<!DOCTYPE html>`。")
     if FORBIDDEN_HTML_RE.search(text):
         add_issue(issues, "error", "html.forbidden_runtime", "html", str(path), "发现占位符、开发标记或禁用运行时模式。", "重新渲染静态 HTML。")
+    escaped_emphasis = ESCAPED_EMPHASIS_RE.findall(text)
+    if escaped_emphasis:
+        add_issue(
+            issues,
+            "error",
+            "html.escaped_emphasis",
+            "html",
+            str(path),
+            f"发现 {len(escaped_emphasis)} 处被转义的字面强调标签（如 {escaped_emphasis[0]}），页面会直接显示标签文本。",
+            "用 rich_text() 渲染中文富文本字段（保留 <b>/<strong>，其余转义），或移除原文中的字面标签后重新渲染。",
+        )
     review_html_contract(text, collector, path, issues)
     review_layout_boundaries(text, collector, path, issues)
     review_close_reading(text, path, issues)

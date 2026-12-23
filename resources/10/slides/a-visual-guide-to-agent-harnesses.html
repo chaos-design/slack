@@ -243,6 +243,11 @@ body { font-family: var(--font-body); }
 }
 .agenda-grid.items-5 .info-card { height: 100%; align-self: stretch; }
 .audit-grid { max-width: 1320px; }
+.info-card p b,
+.info-card p strong,
+.path-node p b,
+.path-node p strong,
+.source-row p b { color: var(--text-primary); font-weight: 700; }
 .info-card,
 .path-node,
 .term,
@@ -350,7 +355,7 @@ body { font-family: var(--font-body); }
     <div class="text-panel bounded-copy">
       <p class="eyebrow reveal">Agent Harness 源码拆解</p>
       <h2 class="reveal">LLM 不改变，改变的是它周围的 harness：创建 prompt、执行工具、存储会话、执行护栏，这些决定了你得到的是哪个 agent。</h2>
-      <p class="lead reveal">本文深入剖析 Pi、OpenCode、Hermes、OpenClaw 四个开源 Agent harness 的源码，用 30 多张原创图解回答：LLM 只是无状态的「文本进、文本出」机器，真正把它变成 agent 的是围绕它的 &lt;b&gt;harness&lt;/b&gt;——它创建 prompt、执行工具、存储会话、执行护栏。框架越复杂，能做的事越多，代价也越大。</p>
+      <p class="lead reveal">本文深入剖析 Pi、OpenCode、Hermes、OpenClaw 四个开源 Agent harness 的源码，用 30 多张原创图解回答：LLM 只是无状态的「文本进、文本出」机器，真正把它变成 agent 的是围绕它的 <b>harness</b>——它创建 prompt、执行工具、存储会话、执行护栏。框架越复杂，能做的事越多，代价也越大。</p>
     </div>
     <div class="bounded-panel evidence-panel reveal">
       <span class="panel-label">核心结构</span>

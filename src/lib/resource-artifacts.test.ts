@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import slide01 from "../../resources/01/slides/building-effective-agents.html?raw";
 import study01 from "../../resources/01/studies/building-effective-agents.html?raw";
@@ -167,6 +167,22 @@ describe("resource html artifacts", () => {
       expect(study).not.toContain("cdnjs.cloudflare.com");
       expect(study).not.toMatch(/<(script|link)[^>]+https?:\/\//);
       expect(study).not.toMatch(/<img[^>]+src="https?:\/\//);
+    }
+  });
+
+  it("never ships escaped literal emphasis tags in studies or slides", () => {
+    const resourcesDir = join(process.cwd(), "resources");
+    for (const folder of readdirSync(resourcesDir, { withFileTypes: true })) {
+      if (!folder.isDirectory()) continue;
+      for (const kind of ["studies", "slides"] as const) {
+        const dir = join(resourcesDir, folder.name, kind);
+        if (!existsSync(dir)) continue;
+        for (const file of readdirSync(dir)) {
+          if (!file.endsWith(".html")) continue;
+          const html = readFileSync(join(dir, file), "utf8");
+          expect(html, `${folder.name}/${kind}/${file}`).not.toMatch(/&lt;\/?(?:b|strong)&gt;/i);
+        }
+      }
     }
   });
 

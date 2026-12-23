@@ -317,7 +317,10 @@ def escape(value: object) -> str:
 def rich_text(value: object) -> str:
     """Escape text, then restore authored ``<b>``/``<strong>`` emphasis only.
 
-    The remaining markup stays escaped, so the field is still safe to embed.
+    ``<strong>`` is normalized to ``<b>``; all other markup stays escaped so
+    the field is still safe to embed. Use this for Chinese prose fields that
+    may carry authored emphasis (hero thesis, summary lead, card body, rows);
+    keep ``escape()`` for English source text, labels, and HTML attributes.
     """
 
     return re.sub(r"&lt;(/?)(?:b|strong)&gt;", lambda m: f"<{m.group(1)}b>", escape(value), flags=re.IGNORECASE)

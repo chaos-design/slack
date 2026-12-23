@@ -85,4 +85,13 @@ Before delivery, verify that generated HTML contains:
 - no translated images or code blocks;
 - code blocks keep `language-*` classes and approved Highlight.js CSS/JS for syntax highlighting;
 - no flattened table translations;
-- translated links, lists, bold, italic, blockquotes, and tables preserve their source structure.
+- translated links, lists, bold, italic, blockquotes, and tables preserve their source structure;
+- no escaped literal emphasis tags (`&lt;b&gt;`, `&lt;/b&gt;`, `&lt;strong&gt;`, `&lt;/strong&gt;`) in rendered HTML.
+
+## Authored Emphasis (`<b>` / `<strong>`)
+
+- `data.json` Chinese prose fields may contain authored `<b>…</b>` or `<strong>…</strong>` emphasis (for example `hero.zh`, `summary.lead`, `summary.cards[].body`, `sections[].rows[].zh`).
+- Render these fields through `rich_text()`, which escapes the whole field first and then restores only `<b>`/`<strong>` (normalizing `<strong>` to `<b>`). All other HTML stays escaped.
+- Keep `escape()` for English source text, labels, and HTML attributes; never emit literal `&lt;b&gt;` in user-visible copy.
+- Slides follow the same contract via `richText()` / `formatSlideText()` in `scripts/generate-resource-slides.mjs`.
+- `review_artifacts.py` fails with `html.escaped_emphasis` when an escaped literal emphasis tag reaches shipped HTML.
