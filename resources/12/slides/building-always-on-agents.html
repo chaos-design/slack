@@ -243,6 +243,11 @@ body { font-family: var(--font-body); }
 }
 .agenda-grid.items-5 .info-card { height: 100%; align-self: stretch; }
 .audit-grid { max-width: 1320px; }
+.info-card p b,
+.info-card p strong,
+.path-node p b,
+.path-node p strong,
+.source-row p b { color: var(--text-primary); font-weight: 700; }
 .info-card,
 .path-node,
 .term,
@@ -350,7 +355,7 @@ body { font-family: var(--font-body); }
     <div class="text-panel bounded-copy">
       <p class="eyebrow reveal">Claude Platform · 常驻 Agent 架构</p>
       <h2 class="reveal">「常驻」是用户体验而非运行事实：短 run 与长睡眠无限循环，五个原语各管一段——何时醒来、什么延续、允许做什么、结果如何送达。</h2>
-      <p class="lead reveal">常驻 Agent 是&lt;b&gt;有状态且主动&lt;/b&gt;的：跨会话管理上下文、无需直接监督也能行动。文章拆解支撑它的五个原语——事件收件箱、定时器、记忆、权限、发件箱——以及两种构建路径：自研（Messages API / Agent SDK）与托管（Claude Managed Agents）。</p>
+      <p class="lead reveal">常驻 Agent 是<b>有状态且主动</b>的：跨会话管理上下文、无需直接监督也能行动。文章拆解支撑它的五个原语——事件收件箱、定时器、记忆、权限、发件箱——以及两种构建路径：自研（Messages API / Agent SDK）与托管（Claude Managed Agents）。</p>
     </div>
     <div class="bounded-panel evidence-panel reveal">
       <span class="panel-label">核心结构</span>
