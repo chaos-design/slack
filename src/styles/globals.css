@@ -260,7 +260,12 @@
 .index-card:hover {
   transform: translate(-2px, -2px);
   border-color: hsl(var(--vermillion));
-  box-shadow: 9px 9px 0 0 hsl(var(--vermillion));
+  /* Extend the accent frame flush to the card's top/right and bottom/left
+     edges so the 1.5px border never sticks out past the offset shadow. */
+  box-shadow:
+    9px 0 0 0 hsl(var(--vermillion)),
+    0 9px 0 0 hsl(var(--vermillion)),
+    9px 9px 0 0 hsl(var(--vermillion));
 }
 
 /* Soft paper card (no hard shadow) */
