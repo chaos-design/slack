@@ -510,6 +510,100 @@ const resourceRules = {
     ],
     theme: darkTheme("#0d1117", "#0f1a22", "#e6edf3", "#8b9bab", "#39d353", "#58a6ff"),
   },
+  12: {
+    profile: "always-on-operations-control-loop",
+    preset: "On-Duty Console",
+    className: "theme-terminal",
+    eyebrow: "Claude Platform · 常驻 Agent 架构",
+    title: "让 Agent 常驻：五个原语如何拼合",
+    subtitle:
+      "文章拆解 always-on agent 的周边架构：事件收件箱、定时器、记忆、权限、发件箱五个原语，分别决定 agent 何时醒来、什么跨 run 延续、行动受何约束、结果如何触达用户。",
+    thesis:
+      "「常驻」是用户体验而非运行事实：短 run 与长睡眠无限循环，五个原语各管一段——何时醒来、什么延续、允许做什么、结果如何送达。",
+    agenda: [
+      "运行循环",
+      "五大核心原语",
+      "事件收件箱",
+      "定时器",
+      "记忆",
+      "上下文窗口",
+      "权限",
+      "发件箱",
+      "拼合与延伸",
+      "原语速览",
+    ],
+    agendaDescriptions: [
+      "run 是「事件 → 任务 → 写回状态」的短周期，session 是消息与工具调用的记录；循环无限重复。",
+      "五个原语各管一段；可自研（Messages API / Agent SDK）或托管（Claude Managed Agents）。",
+      "持久列表 + handler + worker：去重、状态跟踪、单一活跃 worker、事件批量合并。",
+      "follow-up 与 schedule 独立存储，scheduler 轮询到期项并写 inbox 事件唤醒 worker。",
+      "记忆只存查不到第二次的内容；用户指令 / 笔记 / 历史消息 / 任务进度四类 + dreaming 策展。",
+      "系统提示词 + 工具 + 记忆是每次 run 的固定开销：保持精简、prompt caching、compaction 兜底。",
+      "风险最大处：凭据代理注入、auto mode 分类器、deferred tool call 挂起等批准。",
+      "完成的工作等 dispatcher 投递；run 三种结束方式；消息量从安静起步。",
+      "事件 → run → outbox → 用户回复成闭环；托管方案脑手分离，单 agent 起步。",
+      "一张表说清五个原语：装什么、存哪里、谁驱动。",
+    ],
+    sectionIndexes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    imageIndexes: [0, 1, 2, 3, 4, 5, 6, 7],
+    visualPlacements: [
+      { asset: 1, after: 0, title: "常驻 Agent 的时间线：长睡眠与短 run" },
+      { asset: 2, after: 2, title: "事件收件箱：handler、inbox 与 worker" },
+      { asset: 3, after: 3, title: "定时器：到期即写 inbox 事件" },
+      { asset: 4, after: 4, title: "记忆配置示例：固定加载 + 按需读取" },
+      { asset: 5, after: 5, title: "上下文随时间：固定开销与 compaction" },
+      { asset: 6, after: 7, title: "发件箱：run 的三种结束方式" },
+      { asset: 7, after: 8, title: "五个原语拼合为一个闭环" },
+      { asset: 8, after: 8, title: "托管路径：内置与自建的边界" },
+    ],
+    leadVisualTitle: "常驻 Agent 的时间线：长睡眠与短 run",
+    closingTitle: "短 run，永不停止的循环",
+    closingLead:
+      "每个 run 都很短：inbox 事件启动、读记忆打底、权限内行动、outbox 投递；但定时器与用户回复让循环无限延续——这正是「常驻」的真实含义。多数 agent 从单 agent 起步，只有任务宽到足以支付额外 token 时，才拆给多个 agent。",
+    visualNarratives: [
+      {
+        caption: "常驻 Agent 的时间线",
+        explanation:
+          "长段睡眠不耗 token，被简短 run 打断；每个 run 四步：事件到达、session 启动、agent 循环运行、写回跨 run 延续的存储状态。",
+      },
+      {
+        caption: "事件收件箱",
+        explanation:
+          "handler（HTTP 端点）把事件写进 inbox——一张跟踪状态、丢弃重复的数据库表——并唤醒 worker；worker 读取 pending 项、启动 run、等其完成、把事件标记为 done。",
+      },
+      {
+        caption: "定时器",
+        explanation:
+          "run 在数据库表里设定时器：agent 设的 follow-up 或用户设的 schedule；scheduler 找出到期项，往事件收件箱写一个事件，启动下一个 run。",
+      },
+      {
+        caption: "记忆配置示例",
+        explanation:
+          "instructions.md、index.md 与 reported.md 在每次 run 开始时加载；notes/ 与 progress/ 目录按需读取；agent 在 run 期间向记忆写入。",
+      },
+      {
+        caption: "上下文随时间",
+        explanation:
+          "系统提示词、工具与记忆的固定带宽每个 run 都在；已有 session 带回整份 transcript 并增长，直到 compaction 把旧 transcript 压成摘要。",
+      },
+      {
+        caption: "发件箱",
+        explanation:
+          "run 以三种方式之一结束：无话可说、send 工具调用、或向用户发问的 deferred 调用；消息进入 outbox（数据库表），由 dispatcher 投递给用户。",
+      },
+      {
+        caption: "五个原语拼合",
+        explanation:
+          "定时器与事件收件箱启动 run；run 在 session 内与记忆、权限协作；outbox 把消息投递给用户，用户的回答又作为事件回到 inbox。",
+      },
+      {
+        caption: "托管路径的边界",
+        explanation:
+          "Claude Managed Agents 内置 schedule、记忆、权限以及 session 与 run；follow-up 定时器、事件收件箱与 outbox 仍需自建；scheduled deployment 直接启动 session，不经过 inbox。",
+      },
+    ],
+    theme: darkTheme("#0a1220", "#111c30", "#e9f1ff", "#8fa5c9", "#f5a524", "#4dd7c0"),
+  },
 };
 
 const slideRules = {

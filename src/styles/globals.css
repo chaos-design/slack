@@ -364,10 +364,9 @@
 }
 .carousel-page {
   flex: 0 0 100%;
-  /* Shadow room lives inside each page (right/bottom) so the card row's
-     offset ink shadows stay visible while the next page is clipped flush
-     at the viewport's right edge. */
-  padding: 0 16px 16px 0;
+  /* Room lives inside each page (right/bottom for offset shadows, top/left
+     for the -2px hover lift) so clipped carousel edges never cut card borders. */
+  padding: 4px 16px 16px 4px;
 }
 
 /* Carousel auto-advance timer: the active dot widens and fills over the
